@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { motion } from "motion/react";
-import { FolderOpen, Library, Users, Plus, ArrowRight, Clock, TrendingUp } from "lucide-react";
+import { FolderOpen, Library, Users, Plus, ArrowRight, Clock, TrendingUp, MousePointerClick } from "lucide-react";
 import { api } from "@/lib/api";
 import type { AdminStats } from "@/lib/types";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,6 +11,8 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { categoryIcon } from "@/components/category/category-icons";
 import { timeAgo } from "@/lib/utils";
+import { openResource } from "@/lib/resource-access";
+import { toast } from "sonner";
 
 export function AdminOverviewPage() {
   const { data, isLoading } = useQuery({
@@ -24,6 +26,7 @@ export function AdminOverviewPage() {
     { icon: Library, label: "Total resources", value: stats?.totalResources, href: "/admin/resources" },
     { icon: FolderOpen, label: "Categories", value: stats?.totalCategories, href: "/admin/categories" },
     { icon: Users, label: "Registered students", value: stats?.totalStudents, href: undefined },
+    { icon: MousePointerClick, label: "Resource clicks", value: stats?.totalClicks, href: undefined },
     {
       icon: TrendingUp,
       label: "Top category",
@@ -57,7 +60,7 @@ export function AdminOverviewPage() {
       </div>
 
       {/* Stat cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {cards.map((card, index) => {
           const body = (
             <motion.div
@@ -92,6 +95,68 @@ export function AdminOverviewPage() {
           );
         })}
       </div>
+
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between gap-3">
+            <CardTitle className="flex items-center gap-2">
+              <MousePointerClick className="h-4 w-4 text-primary" />
+              Recent resource clicks
+            </CardTitle>
+            <Button variant="ghost" size="sm" asChild>
+              <Link to="/admin/clicks">
+                View all
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Button>
+          </div>
+          <CardDescription>
+            Signed-in visitors include their account details. Anonymous visitors are recorded without IP or device data.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {stats?.recentClicks?.length ? (
+            <ul className="divide-y">
+              {stats.recentClicks.map((click) => (
+                <li key={click._id} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">{click.resourceTitle}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {click.userEmail
+                        ? `${click.userName ?? "Account"} (${click.userEmail}) · ${click.userRole ?? "user"}`
+                        : "Anonymous visitor"}
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-xs text-muted-foreground">{timeAgo(click.clickedAt)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">No resource clicks recorded yet.</p>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Most-clicked resources</CardTitle>
+          <CardDescription>Click totals for the top 20 resources.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {stats?.clicksByResource?.length ? (
+            <ul className="divide-y">
+              {stats.clicksByResource.map((entry) => (
+                <li key={entry.resourceId} className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
+                  <span className="truncate text-sm">{entry.title}</span>
+                  <Badge variant="secondary">{entry.clickCount}</Badge>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">No resources have been added yet.</p>
+          )}
+        </CardContent>
+      </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Recently added */}
@@ -139,10 +204,18 @@ export function AdminOverviewPage() {
                         {resource.category?.name ?? "Uncategorized"} · {timeAgo(resource.createdAt)}
                       </p>
                     </div>
-                    <Button variant="ghost" size="sm" asChild>
-                      <a href={`/api/resources/${resource._id}/download`}>
-                        Download
-                      </a>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        void openResource(resource).catch((error: unknown) => {
+                          toast.error("Could not open resource", {
+                            description: error instanceof Error ? error.message : "Please try again.",
+                          });
+                        });
+                      }}
+                    >
+                      {resource.deliveryType === "link" ? "Open link" : "Download"}
                     </Button>
                   </li>
                 ))}

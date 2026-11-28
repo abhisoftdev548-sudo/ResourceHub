@@ -31,6 +31,9 @@ const AdminCategoriesPage = lazy(() =>
 const AdminSettingsPage = lazy(() =>
   import("@/pages/admin/AdminSettingsPage").then((m) => ({ default: m.AdminSettingsPage })),
 );
+const AdminClicksPage = lazy(() =>
+  import("@/pages/admin/AdminClicksPage").then((m) => ({ default: m.AdminClicksPage })),
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -74,6 +77,7 @@ export function App() {
                     <Route index element={<AdminOverviewPage />} />
                     <Route path="resources" element={<AdminResourcesPage />} />
                     <Route path="categories" element={<AdminCategoriesPage />} />
+                    <Route path="clicks" element={<AdminClicksPage />} />
                     <Route path="settings" element={<AdminSettingsPage />} />
                   </Route>
                 </Route>

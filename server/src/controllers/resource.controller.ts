@@ -7,6 +7,7 @@ import type { z } from "zod";
 import { ApiError } from "../utils/apiError.js";
 import { toDriveDownloadUrl } from "../utils/driveLink.js";
 import { logger } from "../utils/logger.js";
+import { resourceClickService } from "../services/resource-click.service.js";
 
 type ListQuery = z.infer<typeof listQuerySchema>;
 const MAX_DOWNLOAD_REDIRECTS = 5;
@@ -68,22 +69,28 @@ function queryOf(req: Request): ListQuery {
 
 export const resourceController = {
   async list(req: Request, res: Response) {
-    const result = await resourceService.list(queryOf(req));
+    const result = await resourceService.list(queryOf(req), Boolean(req.user));
     res.json({ success: true, data: result });
   },
 
   async listByCategory(req: Request, res: Response) {
-    const result = await resourceService.listByCategorySlug(req.params.slug, queryOf(req));
+    const result = await resourceService.listByCategorySlug(req.params.slug, queryOf(req), Boolean(req.user));
     res.json({ success: true, data: result });
   },
 
   async getById(req: Request, res: Response) {
-    const resource = await resourceService.getById(req.params.id);
+    const resource = await resourceService.getById(req.params.id, Boolean(req.user));
     res.json({ success: true, data: { resource } });
   },
 
-  async download(req: Request, res: Response) {
-    const resource = await resourceService.getById(req.params.id);
+  async open(req: Request, res: Response) {
+    const resource = await resourceService.getById(req.params.id, Boolean(req.user));
+    await resourceClickService.record(resource, req, res);
+    if (resource.deliveryType === "link") {
+      res.json({ success: true, data: { url: resource.url } });
+      return;
+    }
+
     const downloadUrl = toDriveDownloadUrl(resource.url);
     if (!downloadUrl) {
       throw ApiError.badRequest("This resource does not have a valid Google Drive download link");
@@ -131,6 +138,10 @@ export const resourceController = {
       }
       throw new ApiError(502, "Google Drive download was interrupted. Please try again.", "DRIVE_DOWNLOAD_FAILED");
     }
+  },
+
+  async download(req: Request, res: Response) {
+    return resourceController.open(req, res);
   },
 
   async create(req: Request, res: Response) {

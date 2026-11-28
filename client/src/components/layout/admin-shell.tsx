@@ -10,6 +10,7 @@ import {
   Menu,
   X,
   ShieldCheck,
+  MousePointerClick,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "./logo";
@@ -21,6 +22,7 @@ const navItems = [
   { to: "/admin", label: "Overview", icon: LayoutDashboard, end: true },
   { to: "/admin/resources", label: "Resources", icon: Library, end: false },
   { to: "/admin/categories", label: "Categories", icon: FolderOpen, end: false },
+  { to: "/admin/clicks", label: "Click analytics", icon: MousePointerClick, end: false },
   { to: "/admin/settings", label: "Settings", icon: Settings, end: false },
 ];
 

@@ -1,6 +1,13 @@
-import { Resource, type ResourceDoc, RESOURCE_TYPES, type ResourceType } from "../models/Resource.js";
+import {
+  Resource,
+  type ResourceDoc,
+  RESOURCE_TYPES,
+  type ResourceType,
+  type ResourceDeliveryType,
+} from "../models/Resource.js";
 import { Category } from "../models/Category.js";
 import { ApiError } from "../utils/apiError.js";
+import { toDriveDownloadUrl } from "../utils/driveLink.js";
 import type { Types } from "mongoose";
 
 export interface ResourceListQuery {
@@ -35,8 +42,8 @@ function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function buildFilter(query: ResourceListQuery, categoryId?: Types.ObjectId) {
-  const filter: Record<string, unknown> = {};
+function buildFilter(query: ResourceListQuery, categoryId?: Types.ObjectId, canSeeSpecial = false) {
+  const filter: Record<string, unknown> = canSeeSpecial ? {} : { isSpecial: { $ne: true } };
   const and: Record<string, unknown>[] = [];
 
   if (query.search) {
@@ -68,7 +75,7 @@ async function attachCategories(docs: ResourceDoc[]): Promise<ResourceWithCatego
 }
 
 export const resourceService = {
-  async list(query: ResourceListQuery): Promise<Paginated<ResourceWithCategory>> {
+  async list(query: ResourceListQuery, canSeeSpecial = false): Promise<Paginated<ResourceWithCategory>> {
     let categoryId: Types.ObjectId | undefined;
     if (query.category) {
       const category = await Category.findOne({ slug: query.category }).lean<{ _id: Types.ObjectId } | null>();
@@ -76,7 +83,7 @@ export const resourceService = {
       categoryId = category._id;
     }
 
-    const filter = buildFilter(query, categoryId);
+    const filter = buildFilter(query, categoryId, canSeeSpecial);
     const sort = SORTS[query.sort ?? "newest"] ?? SORTS.newest;
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
@@ -99,27 +106,45 @@ export const resourceService = {
     };
   },
 
-  async listByCategorySlug(slug: string, query: ResourceListQuery): Promise<Paginated<ResourceWithCategory>> {
-    return this.list({ ...query, category: slug });
+  async listByCategorySlug(
+    slug: string,
+    query: ResourceListQuery,
+    canSeeSpecial = false,
+  ): Promise<Paginated<ResourceWithCategory>> {
+    return this.list({ ...query, category: slug }, canSeeSpecial);
   },
 
-  async getById(id: string): Promise<ResourceWithCategory> {
+  async getById(id: string, canSeeSpecial = false): Promise<ResourceWithCategory> {
     const doc = await Resource.findById(id).lean<ResourceDoc | null>();
     if (!doc) throw ApiError.notFound("Resource not found");
+    if (doc.isSpecial && !canSeeSpecial) throw ApiError.forbidden("Log in to access this special resource");
     const [withCategory] = await attachCategories([doc]);
     return withCategory;
   },
 
   async create(
-    input: { title: string; description?: string; url: string; resourceType?: string; categoryId: string },
+    input: {
+      title: string;
+      description?: string;
+      url: string;
+      resourceType?: string;
+      deliveryType?: ResourceDeliveryType;
+      isSpecial?: boolean;
+      categoryId: string;
+    },
     createdBy: string,
   ): Promise<ResourceWithCategory> {
     await assertCategoryExists(input.categoryId);
+    const deliveryType = input.deliveryType ?? "drive";
+    const url = deliveryType === "drive" ? toDriveDownloadUrl(input.url) : input.url;
+    if (!url) throw ApiError.badRequest("Please provide a valid Google Drive file link");
     const doc = await Resource.create({
       title: input.title,
       description: input.description ?? "",
-      url: input.url,
+      url,
       resourceType: input.resourceType ?? "link",
+      deliveryType,
+      isSpecial: input.isSpecial ?? false,
       categoryId: input.categoryId,
       createdBy,
     });
@@ -129,10 +154,27 @@ export const resourceService = {
 
   async update(
     id: string,
-    input: { title?: string; description?: string; url?: string; resourceType?: string; categoryId?: string },
+    input: {
+      title?: string;
+      description?: string;
+      url?: string;
+      resourceType?: string;
+      deliveryType?: ResourceDeliveryType;
+      isSpecial?: boolean;
+      categoryId?: string;
+    },
   ): Promise<ResourceWithCategory> {
     if (input.categoryId) await assertCategoryExists(input.categoryId);
-    const doc = await Resource.findByIdAndUpdate(id, { $set: input }, { new: true, runValidators: true }).lean<ResourceDoc | null>();
+    const existing = await Resource.findById(id).lean<ResourceDoc | null>();
+    if (!existing) throw ApiError.notFound("Resource not found");
+    const effectiveDeliveryType = input.deliveryType ?? existing.deliveryType ?? "drive";
+    const updates = { ...input };
+    if (input.url) {
+      const url = effectiveDeliveryType === "drive" ? toDriveDownloadUrl(input.url) : input.url;
+      if (!url) throw ApiError.badRequest("Please provide a valid Google Drive file link");
+      updates.url = url;
+    }
+    const doc = await Resource.findByIdAndUpdate(id, { $set: updates }, { new: true, runValidators: true }).lean<ResourceDoc | null>();
     if (!doc) throw ApiError.notFound("Resource not found");
     const [withCategory] = await attachCategories([doc]);
     return withCategory;
@@ -143,8 +185,11 @@ export const resourceService = {
     if (!doc) throw ApiError.notFound("Resource not found");
   },
 
-  async recent(limit = 6): Promise<ResourceWithCategory[]> {
-    const docs = await Resource.find().sort({ createdAt: -1 }).limit(limit).lean<ResourceDoc[]>();
+  async recent(limit = 6, canSeeSpecial = false): Promise<ResourceWithCategory[]> {
+    const docs = await Resource.find(canSeeSpecial ? {} : { isSpecial: { $ne: true } })
+      .sort({ createdAt: -1 })
+      .limit(limit)
+      .lean<ResourceDoc[]>();
     return attachCategories(docs);
   },
 };

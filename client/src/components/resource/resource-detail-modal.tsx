@@ -1,4 +1,4 @@
-import { Download, FolderOpen, Clock, Link2 } from "lucide-react";
+import { Download, ExternalLink, FolderOpen, Clock, Link2, LockKeyhole } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,8 @@ import { resourceTypeLabel } from "./resource-card";
 import { categoryIcon } from "@/components/category/category-icons";
 import type { Resource } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
+import { openResource } from "@/lib/resource-access";
+import { toast } from "sonner";
 
 interface ResourceDetailModalProps {
   resource: Resource | null;
@@ -18,12 +20,35 @@ export function ResourceDetailModal({ resource, open, onOpenChange }: ResourceDe
   if (!resource) return null;
   const CatIcon = categoryIcon(resource.category?.icon);
 
+  async function handleOpen() {
+    if (!resource) return;
+    try {
+      await openResource(resource);
+    } catch (error) {
+      toast.error("Could not open resource", {
+        description: error instanceof Error ? error.message : "Please try again.",
+      });
+    }
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
           <div className="flex items-center gap-2">
-            <Badge variant="info">{resourceTypeLabel(resource.resourceType)}</Badge>
+            <Badge variant="info">
+              {resource.deliveryType === "link"
+                ? "External link"
+                : resource.resourceType === "link"
+                  ? "Drive download"
+                  : resourceTypeLabel(resource.resourceType)}
+            </Badge>
+            {resource.isSpecial ? (
+              <Badge variant="warning">
+                <LockKeyhole className="mr-1 h-3 w-3" />
+                Special
+              </Badge>
+            ) : null}
           </div>
           <DialogTitle className="text-balance pr-6">{resource.title}</DialogTitle>
           {resource.description ? (
@@ -46,8 +71,8 @@ export function ResourceDetailModal({ resource, open, onOpenChange }: ResourceDe
           </div>
           <div className="flex items-center gap-2.5">
             <Link2 className="h-4 w-4 text-primary" />
-            <span className="text-muted-foreground">File:</span>
-            <span className="font-medium">Google Drive download</span>
+            <span className="text-muted-foreground">Destination:</span>
+            <span className="font-medium">{resource.deliveryType === "link" ? "External link" : "Google Drive download"}</span>
           </div>
         </div>
 
@@ -57,11 +82,9 @@ export function ResourceDetailModal({ resource, open, onOpenChange }: ResourceDe
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Close
           </Button>
-          <Button asChild>
-            <a href={`/api/resources/${resource._id}/download`}>
-              <Download className="h-4 w-4" />
-              Download Resource
-            </a>
+          <Button onClick={handleOpen}>
+            {resource.deliveryType === "link" ? <ExternalLink className="h-4 w-4" /> : <Download className="h-4 w-4" />}
+            {resource.deliveryType === "link" ? "Open link" : "Download Resource"}
           </Button>
         </div>
       </DialogContent>

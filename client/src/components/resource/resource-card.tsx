@@ -1,9 +1,11 @@
 import { motion } from "motion/react";
-import { Download, Eye } from "lucide-react";
+import { Download, Eye, ExternalLink, LockKeyhole } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { Resource, ResourceType } from "@/lib/types";
 import { timeAgo, truncate } from "@/lib/utils";
+import { openResource } from "@/lib/resource-access";
+import { toast } from "sonner";
 
 const TYPE_LABELS: Record<ResourceType, string> = {
   notes: "Notes",
@@ -14,7 +16,7 @@ const TYPE_LABELS: Record<ResourceType, string> = {
   reference: "Reference",
   video: "Video",
   tool: "Tool",
-  link: "Drive download",
+  link: "Resource",
   other: "Resource",
 };
 
@@ -44,6 +46,16 @@ interface ResourceCardProps {
 }
 
 export function ResourceCard({ resource, index = 0, onView, showCategory = true, actions }: ResourceCardProps) {
+  async function handleOpen() {
+    try {
+      await openResource(resource);
+    } catch (error) {
+      toast.error("Could not open resource", {
+        description: error instanceof Error ? error.message : "Please try again.",
+      });
+    }
+  }
+
   return (
     <motion.article
       initial={{ opacity: 0, y: 14 }}
@@ -53,9 +65,21 @@ export function ResourceCard({ resource, index = 0, onView, showCategory = true,
       className="group flex h-full flex-col rounded-2xl border bg-card p-5 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md"
     >
       <div className="flex items-start justify-between gap-3">
-        <Badge variant={TYPE_VARIANTS[resource.resourceType] ?? "secondary"}>
-          {resourceTypeLabel(resource.resourceType)}
-        </Badge>
+        <div className="flex flex-wrap gap-2">
+          <Badge variant={TYPE_VARIANTS[resource.resourceType] ?? "secondary"}>
+            {resource.deliveryType === "link"
+              ? "External link"
+              : resource.resourceType === "link"
+                ? "Drive download"
+                : resourceTypeLabel(resource.resourceType)}
+          </Badge>
+          {resource.isSpecial ? (
+            <Badge variant="warning">
+              <LockKeyhole className="mr-1 h-3 w-3" />
+              Special
+            </Badge>
+          ) : null}
+        </div>
         {showCategory && resource.category ? (
           <span className="text-xs text-muted-foreground">{resource.category.name}</span>
         ) : null}
@@ -76,11 +100,9 @@ export function ResourceCard({ resource, index = 0, onView, showCategory = true,
               Details
             </Button>
           ) : null}
-          <Button size="sm" asChild>
-            <a href={`/api/resources/${resource._id}/download`}>
-              <Download className="h-4 w-4" />
-              Download
-            </a>
+          <Button size="sm" onClick={handleOpen}>
+            {resource.deliveryType === "link" ? <ExternalLink className="h-4 w-4" /> : <Download className="h-4 w-4" />}
+            {resource.deliveryType === "link" ? "Open link" : "Download"}
           </Button>
         </div>
       </div>

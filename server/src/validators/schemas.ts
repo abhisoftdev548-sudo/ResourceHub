@@ -6,21 +6,18 @@ const objectId = z
   .string()
   .regex(/^[0-9a-fA-F]{24}$/, "Invalid identifier");
 
-const driveFileUrl = z
+const webUrl = z
   .string()
   .trim()
   .max(2000, "URL is too long")
-  .transform((value, ctx) => {
-    const downloadUrl = toDriveDownloadUrl(value);
-    if (!downloadUrl) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "Please provide a valid Google Drive file link",
-      });
-      return z.NEVER;
+  .url("Please provide a valid URL")
+  .refine((value) => {
+    try {
+      return ["http:", "https:"].includes(new URL(value).protocol);
+    } catch {
+      return false;
     }
-    return downloadUrl;
-  });
+  }, "Only http(s) URLs are allowed");
 
 export const registerSchema = z.object({
   name: z.string().trim().min(2, "Name must be at least 2 characters").max(80),
@@ -67,12 +64,38 @@ export const categoryUpdateSchema = categoryCreateSchema.partial();
 export const resourceCreateSchema = z.object({
   title: z.string().trim().min(3, "Title must be at least 3 characters").max(140),
   description: z.string().trim().max(600).optional().default(""),
-  url: driveFileUrl,
-  resourceType: z.literal("link").optional().default("link"),
+  url: webUrl,
+  resourceType: z.enum(RESOURCE_TYPES).optional().default("link"),
+  deliveryType: z.enum(["drive", "link"]).optional().default("drive"),
+  isSpecial: z.boolean().optional().default(false),
   categoryId: objectId,
+}).superRefine((resource, ctx) => {
+  if (resource.deliveryType === "drive" && !toDriveDownloadUrl(resource.url)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["url"],
+      message: "Please provide a valid Google Drive file link",
+    });
+  }
 });
 
-export const resourceUpdateSchema = resourceCreateSchema.partial();
+export const resourceUpdateSchema = z.object({
+  title: z.string().trim().min(3).max(140).optional(),
+  description: z.string().trim().max(600).optional(),
+  url: webUrl.optional(),
+  resourceType: z.enum(RESOURCE_TYPES).optional(),
+  deliveryType: z.enum(["drive", "link"]).optional(),
+  isSpecial: z.boolean().optional(),
+  categoryId: objectId.optional(),
+}).superRefine((resource, ctx) => {
+  if (resource.deliveryType === "drive" && resource.url && !toDriveDownloadUrl(resource.url)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["url"],
+      message: "Please provide a valid Google Drive file link",
+    });
+  }
+});
 
 export const listQuerySchema = z.object({
   search: z.string().trim().max(120).optional(),
@@ -81,6 +104,15 @@ export const listQuerySchema = z.object({
   sort: z.enum(["newest", "oldest", "title-asc", "title-desc"]).optional().default("newest"),
   page: z.coerce.number().int().min(1).optional().default(1),
   limit: z.coerce.number().int().min(1).max(100).optional().default(20),
+});
+
+export const adminClickQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).optional().default(1),
+  limit: z.coerce.number().int().min(1).max(100).optional().default(25),
+});
+
+export const restrictedResourceSettingsSchema = z.object({
+  restrictedResourceMessage: z.string().trim().min(10).max(500),
 });
 
 export const categorySlugParam = z.object({ slug: z.string().trim().min(1).max(120) });

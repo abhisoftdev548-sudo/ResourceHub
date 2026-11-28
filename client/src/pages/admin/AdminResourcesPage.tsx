@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { motion } from "motion/react";
-import { Plus, Pencil, Trash2, Download, Library, SlidersHorizontal } from "lucide-react";
+import { Plus, Pencil, Trash2, Download, ExternalLink, Library, SlidersHorizontal, LockKeyhole } from "lucide-react";
 import { toast } from "sonner";
 import { api, ApiError } from "@/lib/api";
 import type { Category, PaginatedResponse, Resource } from "@/lib/types";
@@ -17,6 +17,7 @@ import { DeleteDialog } from "@/components/admin/delete-dialog";
 import { ResourceDetailModal } from "@/components/resource/resource-detail-modal";
 import { resourceTypeLabel } from "@/components/resource/resource-card";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { openResource } from "@/lib/resource-access";
 
 interface CategoryResponse {
   success: true;
@@ -179,16 +180,30 @@ export function AdminResourcesPage() {
                   <p className="truncate font-medium leading-tight">{resource.title}</p>
                   <p className="mt-0.5 truncate text-xs text-muted-foreground">
                     {resource.category?.name ?? "Uncategorized"} · {resourceTypeLabel(resource.resourceType)}
+                    {resource.isSpecial ? " · Special access" : ""}
                   </p>
                 </button>
-                <Badge variant="secondary" className="hidden sm:inline-flex">
-                  {new URL(resource.url).hostname}
+                <Badge variant={resource.isSpecial ? "warning" : "secondary"} className="hidden sm:inline-flex">
+                  {resource.isSpecial ? <LockKeyhole className="mr-1 h-3 w-3" /> : null}
+                  {resource.deliveryType === "link" ? "External link" : "Drive download"}
                 </Badge>
                 <div className="flex items-center gap-1.5">
-                  <Button variant="ghost" size="icon" asChild aria-label="Download resource">
-                    <a href={`/api/resources/${resource._id}/download`}>
-                      <Download className="h-4 w-4" />
-                    </a>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={resource.deliveryType === "link" ? "Open resource link" : "Download resource"}
+                    onClick={() => {
+                      void openResource(resource).catch((error: unknown) => {
+                        const message = error instanceof Error ? error.message : "Please try again.";
+                        toast.error("Could not open resource", { description: message });
+                      });
+                    }}
+                  >
+                      {resource.deliveryType === "link" ? (
+                        <ExternalLink className="h-4 w-4" />
+                      ) : (
+                        <Download className="h-4 w-4" />
+                      )}
                   </Button>
                   <Button
                     variant="ghost"

@@ -47,6 +47,8 @@ export function ResourceFormModal({ open, onOpenChange, resource, categories }: 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [url, setUrl] = useState("");
+  const [deliveryType, setDeliveryType] = useState<"drive" | "link">("drive");
+  const [isSpecial, setIsSpecial] = useState(false);
   const [categoryId, setCategoryId] = useState("");
   const [creatingCategory, setCreatingCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
@@ -59,6 +61,8 @@ export function ResourceFormModal({ open, onOpenChange, resource, categories }: 
       setTitle(resource?.title ?? "");
       setDescription(resource?.description ?? "");
       setUrl(resource?.url ?? "");
+      setDeliveryType(resource?.deliveryType ?? "drive");
+      setIsSpecial(resource?.isSpecial ?? false);
       setCategoryId(resource?.categoryId ?? "");
       setCreatingCategory(false);
       setNewCategoryName("");
@@ -71,8 +75,19 @@ export function ResourceFormModal({ open, onOpenChange, resource, categories }: 
   function validate(): string | null {
     const next: FormErrors = {};
     if (title.trim().length < 3) next.title = "Title must be at least 3 characters";
-    const downloadUrl = toDriveDownloadUrl(url.trim());
-    if (!downloadUrl) next.url = "Please provide a valid Google Drive file link";
+    let normalizedUrl: string | null = null;
+    if (deliveryType === "drive") {
+      normalizedUrl = toDriveDownloadUrl(url.trim());
+      if (!normalizedUrl) next.url = "Please provide a valid Google Drive file link";
+    } else {
+      try {
+        const parsed = new URL(url.trim());
+        if (parsed.protocol === "http:" || parsed.protocol === "https:") normalizedUrl = parsed.toString();
+        else next.url = "Please provide a valid http(s) URL";
+      } catch {
+        next.url = "Please provide a valid http(s) URL";
+      }
+    }
     if (creatingCategory) {
       if (newCategoryName.trim().length < 2) next.newCategoryName = "Category name must be at least 2 characters";
     } else if (!categoryId) {
@@ -80,7 +95,7 @@ export function ResourceFormModal({ open, onOpenChange, resource, categories }: 
     }
     if (description.length > 600) next.description = "Description must be at most 600 characters";
     setErrors(next);
-    return Object.keys(next).length === 0 ? downloadUrl : null;
+    return Object.keys(next).length === 0 ? normalizedUrl : null;
   }
 
   async function ensureCategory(): Promise<string | null> {
@@ -116,6 +131,8 @@ export function ResourceFormModal({ open, onOpenChange, resource, categories }: 
         title: title.trim(),
         description: description.trim(),
         url: downloadUrl,
+        deliveryType,
+        isSpecial,
         categoryId: resolvedCategoryId,
       };
 
@@ -159,7 +176,7 @@ export function ResourceFormModal({ open, onOpenChange, resource, categories }: 
           <DialogDescription>
             {isEdit
               ? "Update the details of this resource. Changes go live immediately."
-              : "Add a Google Drive file. Students will download it directly from its shared link."}
+              : "Add a Google Drive download or an external link. You can also mark it for signed-in users only."}
           </DialogDescription>
         </DialogHeader>
 
@@ -177,23 +194,60 @@ export function ResourceFormModal({ open, onOpenChange, resource, categories }: 
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="res-url">Google Drive File Link *</Label>
+            <Label htmlFor="res-delivery">Resource destination type *</Label>
+            <Select
+              value={deliveryType}
+              onValueChange={(value) => setDeliveryType(value === "link" ? "link" : "drive")}
+            >
+              <SelectTrigger id="res-delivery">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="drive">Google Drive file (download)</SelectItem>
+                <SelectItem value="link">External URL (open link)</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="res-url">{deliveryType === "drive" ? "Google Drive File Link *" : "External URL *"}</Label>
             <div className="relative">
               <Link2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 id="res-url"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
-                placeholder="https://drive.google.com/file/d/…"
+                placeholder={
+                  deliveryType === "drive"
+                    ? "https://drive.google.com/file/d/…"
+                    : "https://example.com/resource"
+                }
                 className="pl-9"
                 aria-invalid={Boolean(errors.url)}
               />
             </div>
             {errors.url ? <p className="text-xs text-destructive">{errors.url}</p> : null}
             <p className="text-xs text-muted-foreground">
-              Make sure the file is shared with anyone who has the link.
+              {deliveryType === "drive"
+                ? "Make sure the file is shared with anyone who has the link."
+                : "Visitors will be redirected to this URL."}
             </p>
           </div>
+
+          <label className="flex items-start gap-3 rounded-xl border p-3">
+            <input
+              type="checkbox"
+              checked={isSpecial}
+              onChange={(event) => setIsSpecial(event.target.checked)}
+              className="mt-1 h-4 w-4 accent-primary"
+            />
+            <span>
+              <span className="block text-sm font-medium">Special access resource</span>
+              <span className="block text-xs text-muted-foreground">
+                Only signed-in users can see or open this resource.
+              </span>
+            </span>
+          </label>
 
           <div className="space-y-2">
             <Label htmlFor="res-category">Category *</Label>

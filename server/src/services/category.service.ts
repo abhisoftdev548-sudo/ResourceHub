@@ -5,18 +5,26 @@ import { slugify, uniqueSlug } from "../utils/slugify.js";
 
 export interface CategoryWithCount extends CategoryDoc {
   resourceCount: number;
+  hasSpecialResources: boolean;
 }
 
 async function withResourceCounts(categories: CategoryDoc[]): Promise<CategoryWithCount[]> {
   if (categories.length === 0) return [];
-  const counts = await Resource.aggregate<{ _id: unknown; count: number }>([
+  const counts = await Resource.aggregate<{ _id: unknown; count: number; specialCount: number }>([
     { $match: { categoryId: { $in: categories.map((c) => c._id) } } },
-    { $group: { _id: "$categoryId", count: { $sum: 1 } } },
+    {
+      $group: {
+        _id: "$categoryId",
+        count: { $sum: 1 },
+        specialCount: { $sum: { $cond: [{ $eq: ["$isSpecial", true] }, 1, 0] } },
+      },
+    },
   ]);
-  const map = new Map(counts.map((c) => [String(c._id), c.count]));
+  const map = new Map(counts.map((c) => [String(c._id), c]));
   return categories.map((c) => ({
     ...c,
-    resourceCount: map.get(String(c._id)) ?? 0,
+    resourceCount: map.get(String(c._id))?.count ?? 0,
+    hasSpecialResources: (map.get(String(c._id))?.specialCount ?? 0) > 0,
   }));
 }
 

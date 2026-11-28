@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { motion } from "motion/react";
-import { SlidersHorizontal, FileSearch, ArrowLeft, LayoutGrid } from "lucide-react";
+import { SlidersHorizontal, FileSearch, ArrowLeft, LayoutGrid, LockKeyhole } from "lucide-react";
 import { api } from "@/lib/api";
 import type { Category, PaginatedResponse, Resource } from "@/lib/types";
 import { SearchBar } from "@/components/search-bar";
@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/select";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/hooks/useAuth";
 
 const SORT_OPTIONS = [
   { value: "newest", label: "Newest first" },
@@ -39,6 +40,7 @@ interface CategoryResponse {
  * All state lives in the URL so any view can be shared or refreshed.
  */
 export function ResourcesPage() {
+  const { isAuthenticated } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeCategory = searchParams.get("category") ?? "all";
   const [searchInput, setSearchInput] = useState(searchParams.get("search") ?? "");
@@ -53,6 +55,11 @@ export function ResourcesPage() {
   });
   const categories = categoriesData?.data.categories ?? [];
   const activeCategoryMeta = categories.find((c) => c.slug === activeCategory);
+  const { data: settingsData } = useQuery({
+    queryKey: ["hub-settings"],
+    queryFn: () => api<{ success: true; data: { restrictedResourceMessage: string } }>("/settings"),
+    enabled: Boolean(activeCategoryMeta && !isAuthenticated),
+  });
 
   const query = useMemo(() => {
     const params = new URLSearchParams();
@@ -65,7 +72,7 @@ export function ResourcesPage() {
   }, [search, activeCategory, sort, page]);
 
   const { data, isLoading, isFetching } = useQuery({
-    queryKey: ["resources", query],
+    queryKey: ["resources", query, isAuthenticated],
     queryFn: () => api<PaginatedResponse<Resource>>(`/resources?${query}`),
     placeholderData: keepPreviousData,
   });
@@ -107,6 +114,34 @@ export function ResourcesPage() {
             "Browse everything your class shares — notes, papers, syllabi and more. Use search and filters to find exactly what you need."}
         </p>
       </motion.div>
+
+      {activeCategoryMeta &&
+      !isAuthenticated &&
+      (activeCategoryMeta.hasSpecialResources === true ||
+        (!search && data && activeCategoryMeta.resourceCount > data.data.total)) ? (
+        <div
+          className="mt-4 rounded-xl border border-red-300 bg-red-50 p-4 text-red-900 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200"
+          role="alert"
+          aria-live="assertive"
+        >
+          <p className="flex items-start gap-2 text-sm font-medium">
+            <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
+            <span>
+              {settingsData?.data.restrictedResourceMessage ??
+                "Some resources and features are available only to authorized users. Please create an account or log in to access them."}
+            </span>
+          </p>
+          <p className="mt-2 pl-6 text-sm">
+            <Link className="font-semibold underline underline-offset-2" to="/register">
+              Create your account
+            </Link>
+            <span className="px-2">or</span>
+            <Link className="font-semibold underline underline-offset-2" to="/login">
+              log in
+            </Link>
+          </p>
+        </div>
+      ) : null}
 
       {/* Controls */}
       <div className="mt-8 flex flex-col gap-3 lg:flex-row lg:items-center">

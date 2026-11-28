@@ -15,6 +15,7 @@ export interface Category {
   description: string;
   icon: string;
   resourceCount: number;
+  hasSpecialResources?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -37,6 +38,8 @@ export interface Resource {
   description: string;
   url: string;
   resourceType: ResourceType;
+  deliveryType: "drive" | "link";
+  isSpecial: boolean;
   categoryId: string;
   category?: { _id: string; name: string; slug: string; icon: string } | null;
   createdBy: string;
@@ -67,6 +70,16 @@ export interface AdminStats {
   totalCategories: number;
   totalResources: number;
   totalStudents: number;
+  totalClicks: number;
+  recentClicks: Array<{
+    _id: string;
+    resourceTitle: string;
+    clickedAt: string;
+    userName?: string;
+    userEmail?: string;
+    userRole?: UserRole;
+  }>;
+  clicksByResource: Array<{ resourceId: string; title: string; clickCount: number }>;
   recent: Resource[];
   byCategory: Array<{ category: { _id: string; name: string; slug: string; icon: string } | null; count: number }>;
 }

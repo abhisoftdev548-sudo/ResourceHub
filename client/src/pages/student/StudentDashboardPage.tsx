@@ -61,7 +61,7 @@ export function StudentDashboardPage() {
   }, [search]);
 
   const { data: searchData, isFetching: searchFetching } = useQuery({
-    queryKey: ["resource-search", searchQuery],
+    queryKey: ["resource-search", searchQuery, Boolean(user)],
     queryFn: () => api<PaginatedResponse<Resource>>(`/resources?${searchQuery}`),
     enabled: searchQuery.length > 0,
     placeholderData: keepPreviousData,

@@ -4,7 +4,8 @@ import { authController } from "../controllers/auth.controller.js";
 import { categoryController } from "../controllers/category.controller.js";
 import { resourceController } from "../controllers/resource.controller.js";
 import { statsController } from "../controllers/stats.controller.js";
-import { requireAuth, requireAdmin } from "../middleware/auth.js";
+import { settingsController } from "../controllers/settings.controller.js";
+import { optionalAuth, requireAuth, requireAdmin } from "../middleware/auth.js";
 import { validateBody, validateQuery } from "../middleware/validate.js";
 import {
   registerSchema,
@@ -15,6 +16,8 @@ import {
   resourceCreateSchema,
   resourceUpdateSchema,
   listQuerySchema,
+  adminClickQuerySchema,
+  restrictedResourceSettingsSchema,
 } from "../validators/schemas.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 
@@ -62,11 +65,13 @@ apiRouter.post(
 // ── Public reads ────────────────────────────────────────────────────────────
 apiRouter.get("/categories", asyncHandler(categoryController.list));
 apiRouter.get("/categories/:slug", asyncHandler(categoryController.getBySlug));
-apiRouter.get("/categories/:slug/resources", validateQuery(listQuerySchema), asyncHandler(resourceController.listByCategory));
-apiRouter.get("/resources", validateQuery(listQuerySchema), asyncHandler(resourceController.list));
-apiRouter.get("/resources/:id/download", downloadLimiter, asyncHandler(resourceController.download));
-apiRouter.get("/resources/:id", asyncHandler(resourceController.getById));
+apiRouter.get("/categories/:slug/resources", optionalAuth, validateQuery(listQuerySchema), asyncHandler(resourceController.listByCategory));
+apiRouter.get("/resources", optionalAuth, validateQuery(listQuerySchema), asyncHandler(resourceController.list));
+apiRouter.get("/resources/:id/open", optionalAuth, downloadLimiter, asyncHandler(resourceController.open));
+apiRouter.get("/resources/:id/download", optionalAuth, downloadLimiter, asyncHandler(resourceController.download));
+apiRouter.get("/resources/:id", optionalAuth, asyncHandler(resourceController.getById));
 apiRouter.get("/dashboard/overview", asyncHandler(statsController.overview));
+apiRouter.get("/settings", asyncHandler(settingsController.getPublic));
 
 // ── Admin writes (server-side role gate on every mutation) ─────────────────
 apiRouter.post("/categories", writeLimiter, requireAdmin, validateBody(categoryCreateSchema), asyncHandler(categoryController.create));
@@ -78,3 +83,11 @@ apiRouter.patch("/resources/:id", writeLimiter, requireAdmin, validateBody(resou
 apiRouter.delete("/resources/:id", writeLimiter, requireAdmin, asyncHandler(resourceController.remove));
 
 apiRouter.get("/admin/stats", requireAdmin, asyncHandler(statsController.adminStats));
+apiRouter.get("/admin/clicks", requireAdmin, validateQuery(adminClickQuerySchema), asyncHandler(statsController.adminClicks));
+apiRouter.patch(
+  "/admin/settings/restricted-resources",
+  writeLimiter,
+  requireAdmin,
+  validateBody(restrictedResourceSettingsSchema),
+  asyncHandler(settingsController.updateRestrictedResourceMessage),
+);

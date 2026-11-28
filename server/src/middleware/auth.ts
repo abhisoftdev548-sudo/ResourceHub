@@ -32,6 +32,18 @@ export function requireAuth(req: Request, _res: Response, next: NextFunction) {
   }
 }
 
+/** Attaches a verified account when a bearer token is supplied. */
+export function optionalAuth(req: Request, _res: Response, next: NextFunction) {
+  const token = extractToken(req);
+  if (!token) return next();
+  try {
+    req.user = verifyAccessToken(token);
+    next();
+  } catch {
+    next(ApiError.unauthorized("Your session has expired. Please log in again."));
+  }
+}
+
 /** Server-side role gate for administrator operations. */
 export function requireAdmin(req: Request, res: Response, next: NextFunction) {
   requireAuth(req, res, (err?: unknown) => {

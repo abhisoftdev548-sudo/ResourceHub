@@ -14,6 +14,7 @@ export const RESOURCE_TYPES = [
 ] as const;
 
 export type ResourceType = (typeof RESOURCE_TYPES)[number];
+export type ResourceDeliveryType = "drive" | "link";
 
 /**
  * A resource points to a shared Google Drive file; the hub indexes and
@@ -25,6 +26,8 @@ export interface ResourceDoc {
   description: string;
   url: string;
   resourceType: ResourceType;
+  deliveryType: ResourceDeliveryType;
+  isSpecial: boolean;
   categoryId: Types.ObjectId;
   createdBy: Types.ObjectId;
   createdAt: Date;
@@ -66,6 +69,16 @@ const resourceSchema = new Schema<ResourceDoc>(
       type: String,
       enum: RESOURCE_TYPES,
       default: "link",
+    },
+    deliveryType: {
+      type: String,
+      enum: ["drive", "link"],
+      default: "drive",
+    },
+    isSpecial: {
+      type: Boolean,
+      default: false,
+      index: true,
     },
     categoryId: {
       type: Schema.Types.ObjectId,

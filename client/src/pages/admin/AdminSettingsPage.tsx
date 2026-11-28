@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "motion/react";
 import { KeyRound, ShieldCheck, UserRound, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -10,15 +11,58 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Textarea } from "@/components/ui/textarea";
 import { initials } from "@/lib/utils";
 
 export function AdminSettingsPage() {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [errors, setErrors] = useState<{ current?: string; next?: string; confirm?: string }>({});
   const [submitting, setSubmitting] = useState(false);
+  const [restrictedMessage, setRestrictedMessage] = useState("");
+  const [messageError, setMessageError] = useState("");
+  const [savingMessage, setSavingMessage] = useState(false);
+
+  const { data: settingsData, isLoading: settingsLoading } = useQuery({
+    queryKey: ["hub-settings"],
+    queryFn: () => api<{ success: true; data: { restrictedResourceMessage: string } }>("/settings"),
+  });
+
+  useEffect(() => {
+    if (settingsData) setRestrictedMessage(settingsData.data.restrictedResourceMessage);
+  }, [settingsData]);
+
+  async function saveRestrictedMessage() {
+    const message = restrictedMessage.trim();
+    if (message.length < 10 || message.length > 500) {
+      setMessageError("Message must be between 10 and 500 characters.");
+      return;
+    }
+
+    setSavingMessage(true);
+    setMessageError("");
+    try {
+      const response = await api<{ success: true; data: { restrictedResourceMessage: string } }>(
+        "/admin/settings/restricted-resources",
+        { method: "PATCH", body: { restrictedResourceMessage: message } },
+      );
+      setRestrictedMessage(response.data.restrictedResourceMessage);
+      queryClient.setQueryData(["hub-settings"], {
+        success: true,
+        data: response.data,
+      });
+      toast.success("Restricted resource message saved");
+    } catch (error) {
+      const message = error instanceof ApiError ? error.message : "Could not save this message.";
+      setMessageError(message);
+      toast.error("Settings update failed", { description: message });
+    } finally {
+      setSavingMessage(false);
+    }
+  }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -83,6 +127,7 @@ export function AdminSettingsPage() {
                     Administrator
                   </Badge>
                 </div>
+
               </div>
               <Separator className="my-5" />
               <div className="space-y-2 text-sm text-muted-foreground">
@@ -166,6 +211,41 @@ export function AdminSettingsPage() {
           </Card>
         </motion.div>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Special resource access notice</CardTitle>
+          <CardDescription>
+            This message appears on category pages when special resources are hidden from signed-out visitors.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <Label htmlFor="restricted-resource-message">Visitor message</Label>
+          <Textarea
+            id="restricted-resource-message"
+            value={restrictedMessage}
+            onChange={(event) => {
+              setRestrictedMessage(event.target.value);
+              setMessageError("");
+            }}
+            placeholder="Tell visitors how to access special resources"
+            maxLength={500}
+            rows={4}
+            disabled={settingsLoading || savingMessage}
+            aria-invalid={Boolean(messageError)}
+          />
+          <div className="flex items-center justify-between gap-3">
+            {messageError ? (
+              <p className="text-xs text-destructive">{messageError}</p>
+            ) : (
+              <span className="text-xs text-muted-foreground">{restrictedMessage.length}/500</span>
+            )}
+            <Button onClick={() => void saveRestrictedMessage()} disabled={settingsLoading || savingMessage}>
+              {savingMessage ? "Saving…" : "Save message"}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
