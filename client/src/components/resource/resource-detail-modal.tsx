@@ -1,0 +1,82 @@
+import { Download, FolderOpen, Clock, Link2 } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { resourceTypeLabel } from "./resource-card";
+import { categoryIcon } from "@/components/category/category-icons";
+import type { Resource } from "@/lib/types";
+import { formatDate } from "@/lib/utils";
+
+interface ResourceDetailModalProps {
+  resource: Resource | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+export function ResourceDetailModal({ resource, open, onOpenChange }: ResourceDetailModalProps) {
+  if (!resource) return null;
+  const CatIcon = categoryIcon(resource.category?.icon);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <div className="flex items-center gap-2">
+            <Badge variant="info">{resourceTypeLabel(resource.resourceType)}</Badge>
+          </div>
+          <DialogTitle className="text-balance pr-6">{resource.title}</DialogTitle>
+          {resource.description ? (
+            <DialogDescription className="text-balance">{resource.description}</DialogDescription>
+          ) : null}
+        </DialogHeader>
+
+        <div className="space-y-3 rounded-xl border bg-muted/40 p-4 text-sm">
+          {resource.category ? (
+            <div className="flex items-center gap-2.5">
+              <CatIcon className="h-4 w-4 text-primary" />
+              <span className="text-muted-foreground">Category:</span>
+              <span className="font-medium">{resource.category.name}</span>
+            </div>
+          ) : null}
+          <div className="flex items-center gap-2.5">
+            <Clock className="h-4 w-4 text-primary" />
+            <span className="text-muted-foreground">Added:</span>
+            <span className="font-medium">{formatDate(resource.createdAt)}</span>
+          </div>
+          <div className="flex items-center gap-2.5">
+            <Link2 className="h-4 w-4 text-primary" />
+            <span className="text-muted-foreground">File:</span>
+            <span className="font-medium">Google Drive download</span>
+          </div>
+        </div>
+
+        <Separator />
+
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Close
+          </Button>
+          <Button asChild>
+            <a href={`/api/resources/${resource._id}/download`}>
+              <Download className="h-4 w-4" />
+              Download Resource
+            </a>
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function CategoryBadge({ name, icon }: { name: string; icon: string }) {
+  const Icon = categoryIcon(icon);
+  return (
+    <Badge variant="secondary" className="gap-1.5">
+      <Icon className="h-3 w-3" />
+      {name}
+    </Badge>
+  );
+}
+
+export { FolderOpen };

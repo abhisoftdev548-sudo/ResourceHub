@@ -1,0 +1,223 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import { motion } from "motion/react";
+import { FolderOpen, Library, Users, Plus, ArrowRight, Clock, TrendingUp } from "lucide-react";
+import { api } from "@/lib/api";
+import type { AdminStats } from "@/lib/types";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
+import { categoryIcon } from "@/components/category/category-icons";
+import { timeAgo } from "@/lib/utils";
+
+export function AdminOverviewPage() {
+  const { data, isLoading } = useQuery({
+    queryKey: ["admin-stats"],
+    queryFn: () => api<{ success: true; data: AdminStats }>("/admin/stats"),
+  });
+
+  const stats = data?.data;
+
+  const cards = [
+    { icon: Library, label: "Total resources", value: stats?.totalResources, href: "/admin/resources" },
+    { icon: FolderOpen, label: "Categories", value: stats?.totalCategories, href: "/admin/categories" },
+    { icon: Users, label: "Registered students", value: stats?.totalStudents, href: undefined },
+    {
+      icon: TrendingUp,
+      label: "Top category",
+      value: stats?.byCategory?.[0]?.category?.name ?? "—",
+      href: "/admin/categories",
+    },
+  ];
+
+  return (
+    <div className="space-y-8">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Overview</h1>
+          <p className="mt-1 text-muted-foreground">A quick pulse of your resource hub.</p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" asChild>
+            <Link to="/admin/categories">
+              <Plus className="h-4 w-4" />
+              New category
+            </Link>
+          </Button>
+          <Button asChild>
+            <Link to="/admin/resources?add=1">
+              <Plus className="h-4 w-4" />
+              Add resource
+            </Link>
+          </Button>
+        </div>
+      </div>
+
+      {/* Stat cards */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {cards.map((card, index) => {
+          const body = (
+            <motion.div
+              key={card.label}
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: index * 0.07 }}
+              className="group rounded-2xl border bg-card p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <card.icon className="h-5 w-5" strokeWidth={1.8} />
+                </div>
+                {card.href ? (
+                  <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+                ) : null}
+              </div>
+              {isLoading || card.value === undefined ? (
+                <Skeleton className="mt-4 h-8 w-20" />
+              ) : (
+                <p className="mt-3 truncate text-2xl font-semibold tracking-tight">{String(card.value)}</p>
+              )}
+              <p className="mt-1 text-sm text-muted-foreground">{card.label}</p>
+            </motion.div>
+          );
+          return card.href ? (
+            <Link key={card.label} to={card.href} className="block">
+              {body}
+            </Link>
+          ) : (
+            body
+          );
+        })}
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Recently added */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <Clock className="h-4 w-4 text-primary" />
+                  Recently added
+                </CardTitle>
+                <CardDescription>The latest resources published to the hub</CardDescription>
+              </div>
+              <Button variant="ghost" size="sm" asChild>
+                <Link to="/admin/resources">
+                  View all
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {isLoading ? (
+              <div className="space-y-3">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="flex items-center gap-3">
+                    <Skeleton className="h-9 w-9 rounded-lg" />
+                    <div className="flex-1">
+                      <Skeleton className="h-4 w-3/4" />
+                      <Skeleton className="mt-1.5 h-3 w-1/3" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : stats?.recent && stats.recent.length > 0 ? (
+              <ul className="space-y-3">
+                {stats.recent.map((resource) => (
+                  <li key={resource._id} className="flex items-center gap-3 rounded-xl border p-3">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <Library className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">{resource.title}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {resource.category?.name ?? "Uncategorized"} · {timeAgo(resource.createdAt)}
+                      </p>
+                    </div>
+                    <Button variant="ghost" size="sm" asChild>
+                      <a href={`/api/resources/${resource._id}/download`}>
+                        Download
+                      </a>
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyState
+                icon={Library}
+                title="No resources yet"
+                description="Resources you add will appear here."
+                action={
+                  <Button asChild>
+                    <Link to="/admin/resources?add=1">
+                      <Plus className="h-4 w-4" />
+                      Add your first resource
+                    </Link>
+                  </Button>
+                }
+              />
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Resources by category */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <TrendingUp className="h-4 w-4 text-primary" />
+              Resources by category
+            </CardTitle>
+            <CardDescription>Where most of your material lives</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {isLoading ? (
+              <div className="space-y-3">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="flex items-center justify-between">
+                    <Skeleton className="h-4 w-40" />
+                    <Skeleton className="h-4 w-10" />
+                  </div>
+                ))}
+              </div>
+            ) : stats?.byCategory && stats.byCategory.length > 0 ? (
+              <ul className="space-y-4">
+                {stats.byCategory.map((entry) => {
+                  const Icon = categoryIcon(entry.category?.icon);
+                  const max = stats.byCategory[0]?.count || 1;
+                  return (
+                    <li key={entry.category?._id ?? Math.random()}>
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="flex items-center gap-2 font-medium">
+                          <Icon className="h-4 w-4 text-primary" />
+                          {entry.category?.name ?? "Deleted category"}
+                        </span>
+                        <Badge variant="secondary">{entry.count}</Badge>
+                      </div>
+                      <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
+                        <div
+                          className="h-full rounded-full bg-primary/70 transition-all"
+                          style={{ width: `${Math.max(8, (entry.count / max) * 100)}%` }}
+                        />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <EmptyState
+                icon={FolderOpen}
+                title="Nothing to show"
+                description="Category analytics appear once resources are added."
+              />
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

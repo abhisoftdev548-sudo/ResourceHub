@@ -1,0 +1,37 @@
+<<<<<<< HEAD
+node_modules
+=======
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+client/dist/
+server/dist/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Embedded dev database (fallback when no MongoDB is available)
+server/data/
+*.json.bak
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Testing
+coverage/
+>>>>>>> arena/c72a0216-resourceshub
+
+.env
