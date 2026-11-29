@@ -55,12 +55,6 @@ export function ResourcesPage() {
   });
   const categories = categoriesData?.data.categories ?? [];
   const activeCategoryMeta = categories.find((c) => c.slug === activeCategory);
-  const { data: settingsData } = useQuery({
-    queryKey: ["hub-settings"],
-    queryFn: () => api<{ success: true; data: { restrictedResourceMessage: string } }>("/settings"),
-    enabled: Boolean(activeCategoryMeta && !isAuthenticated),
-  });
-
   const query = useMemo(() => {
     const params = new URLSearchParams();
     if (search) params.set("search", search);
@@ -79,6 +73,16 @@ export function ResourcesPage() {
 
   const resources = data?.data.items ?? [];
   const totalPages = data?.data.totalPages ?? 1;
+  const hasSpecialResources =
+    Boolean(activeCategoryMeta?.hasSpecialResources) ||
+    (activeCategory === "all" && categories.some((category) => category.hasSpecialResources)) ||
+    resources.some((resource) => resource.isSpecial);
+  const { data: settingsData } = useQuery({
+    queryKey: ["hub-settings"],
+    queryFn: () =>
+      api<{ success: true; data: { restrictedResourceMessage: string } }>("/settings"),
+    enabled: hasSpecialResources && !isAuthenticated,
+  });
 
   function updateParam(key: string, value: string) {
     const next = new URLSearchParams(searchParams);
@@ -115,31 +119,21 @@ export function ResourcesPage() {
         </p>
       </motion.div>
 
-      {activeCategoryMeta &&
-      !isAuthenticated &&
-      (activeCategoryMeta.hasSpecialResources === true ||
-        (!search && data && activeCategoryMeta.resourceCount > data.data.total)) ? (
+      {hasSpecialResources && !isAuthenticated ? (
         <div
-          className="mt-4 rounded-xl border border-red-300 bg-red-50 p-4 text-red-900 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200"
-          role="alert"
-          aria-live="assertive"
+          className="mt-6 flex flex-col gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100 sm:flex-row sm:items-center sm:justify-between"
+          role="note"
         >
-          <p className="flex items-start gap-2 text-sm font-medium">
-            <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
+          <p className="flex items-start gap-2 text-sm">
+            <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
               {settingsData?.data.restrictedResourceMessage ??
-                "Some resources and features are available only to authorized users. Please create an account or log in to access them."}
+                "Special resources are visible, but you need an account to open or download them."}
             </span>
           </p>
-          <p className="mt-2 pl-6 text-sm">
-            <Link className="font-semibold underline underline-offset-2" to="/register">
-              Create your account
-            </Link>
-            <span className="px-2">or</span>
-            <Link className="font-semibold underline underline-offset-2" to="/login">
-              log in
-            </Link>
-          </p>
+          <Button size="sm" asChild className="shrink-0">
+            <Link to="/register">Create account</Link>
+          </Button>
         </div>
       ) : null}
 

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { motion } from "motion/react";
 import { Download, Eye, ExternalLink, LockKeyhole } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -6,6 +7,8 @@ import type { Resource, ResourceType } from "@/lib/types";
 import { timeAgo, truncate } from "@/lib/utils";
 import { openResource } from "@/lib/resource-access";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/useAuth";
+import { SpecialResourceWarningModal } from "./special-resource-warning-modal";
 
 const TYPE_LABELS: Record<ResourceType, string> = {
   notes: "Notes",
@@ -46,7 +49,15 @@ interface ResourceCardProps {
 }
 
 export function ResourceCard({ resource, index = 0, onView, showCategory = true, actions }: ResourceCardProps) {
+  const { isAuthenticated } = useAuth();
+  const [warningOpen, setWarningOpen] = useState(false);
+
   async function handleOpen() {
+    if (resource.isSpecial && !isAuthenticated) {
+      setWarningOpen(true);
+      return;
+    }
+
     try {
       await openResource(resource);
     } catch (error) {
@@ -106,6 +117,7 @@ export function ResourceCard({ resource, index = 0, onView, showCategory = true,
           </Button>
         </div>
       </div>
+      <SpecialResourceWarningModal open={warningOpen} onOpenChange={setWarningOpen} />
     </motion.article>
   );
 }

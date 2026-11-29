@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Download, ExternalLink, FolderOpen, Clock, Link2, LockKeyhole } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +10,8 @@ import type { Resource } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
 import { openResource } from "@/lib/resource-access";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/useAuth";
+import { SpecialResourceWarningModal } from "./special-resource-warning-modal";
 
 interface ResourceDetailModalProps {
   resource: Resource | null;
@@ -17,11 +20,19 @@ interface ResourceDetailModalProps {
 }
 
 export function ResourceDetailModal({ resource, open, onOpenChange }: ResourceDetailModalProps) {
+  const { isAuthenticated } = useAuth();
+  const [warningOpen, setWarningOpen] = useState(false);
+
   if (!resource) return null;
   const CatIcon = categoryIcon(resource.category?.icon);
 
   async function handleOpen() {
     if (!resource) return;
+    if (resource.isSpecial && !isAuthenticated) {
+      setWarningOpen(true);
+      return;
+    }
+
     try {
       await openResource(resource);
     } catch (error) {
@@ -88,6 +99,7 @@ export function ResourceDetailModal({ resource, open, onOpenChange }: ResourceDe
           </Button>
         </div>
       </DialogContent>
+      <SpecialResourceWarningModal open={warningOpen} onOpenChange={setWarningOpen} />
     </Dialog>
   );
 }

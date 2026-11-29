@@ -244,7 +244,7 @@ export function ResourceFormModal({ open, onOpenChange, resource, categories }: 
             <span>
               <span className="block text-sm font-medium">Special access resource</span>
               <span className="block text-xs text-muted-foreground">
-                Only signed-in users can see or open this resource.
+                Everyone can see this resource, but only signed-in users can open or download it.
               </span>
             </span>
           </label>

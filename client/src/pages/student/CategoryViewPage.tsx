@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { motion } from "motion/react";
-import { ArrowLeft, FileSearch, SlidersHorizontal, Layers, LockKeyhole } from "lucide-react";
+import { ArrowLeft, FileSearch, SlidersHorizontal, Layers } from "lucide-react";
 import { api } from "@/lib/api";
 import type { Category, PaginatedResponse, Resource } from "@/lib/types";
 import { SearchBar } from "@/components/search-bar";
@@ -47,12 +47,6 @@ export function CategoryViewPage() {
     queryKey: ["category", slug],
     queryFn: () => api<{ success: true; data: { category: Category } }>(`/categories/${slug}`),
     enabled: Boolean(slug),
-  });
-
-  const { data: settingsData } = useQuery({
-    queryKey: ["hub-settings"],
-    queryFn: () => api<{ success: true; data: { restrictedResourceMessage: string } }>("/settings"),
-    enabled: Boolean(categoryData?.data.category.hasSpecialResources && !isAuthenticated),
   });
 
   const queryString = (() => {
@@ -139,31 +133,6 @@ export function CategoryViewPage() {
           </div>
         </div>
       </motion.div>
-      {category?.hasSpecialResources && !isAuthenticated ? (
-        <div
-          className="mt-4 rounded-xl border border-red-300 bg-red-50 p-4 text-red-900 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200"
-          role="alert"
-          aria-live="assertive"
-        >
-          <p className="flex items-start gap-2 text-sm font-medium">
-            <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
-            <span>
-              {settingsData?.data.restrictedResourceMessage ??
-                "Some resources and features are available only to authorized users. Please create an account or log in to access them."}
-            </span>
-          </p>
-          <p className="mt-2 pl-6 text-sm">
-            <Link className="font-semibold underline underline-offset-2" to="/register">
-              Create your account
-            </Link>
-            <span className="px-2">or</span>
-            <Link className="font-semibold underline underline-offset-2" to="/login">
-              log in
-            </Link>
-          </p>
-        </div>
-      ) : null}
-
       {/* Controls */}
       <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
         <SearchBar

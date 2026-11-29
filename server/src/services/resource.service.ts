@@ -42,8 +42,8 @@ function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function buildFilter(query: ResourceListQuery, categoryId?: Types.ObjectId, canSeeSpecial = false) {
-  const filter: Record<string, unknown> = canSeeSpecial ? {} : { isSpecial: { $ne: true } };
+function buildFilter(query: ResourceListQuery, categoryId?: Types.ObjectId) {
+  const filter: Record<string, unknown> = {};
   const and: Record<string, unknown>[] = [];
 
   if (query.search) {
@@ -74,6 +74,13 @@ async function attachCategories(docs: ResourceDoc[]): Promise<ResourceWithCatego
   });
 }
 
+function hideSpecialUrls(resources: ResourceWithCategory[], canSeeSpecial: boolean): ResourceWithCategory[] {
+  if (canSeeSpecial) return resources;
+  return resources.map((resource) =>
+    resource.isSpecial ? { ...resource, url: "" } : resource,
+  );
+}
+
 export const resourceService = {
   async list(query: ResourceListQuery, canSeeSpecial = false): Promise<Paginated<ResourceWithCategory>> {
     let categoryId: Types.ObjectId | undefined;
@@ -83,7 +90,7 @@ export const resourceService = {
       categoryId = category._id;
     }
 
-    const filter = buildFilter(query, categoryId, canSeeSpecial);
+    const filter = buildFilter(query, categoryId);
     const sort = SORTS[query.sort ?? "newest"] ?? SORTS.newest;
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
@@ -98,7 +105,7 @@ export const resourceService = {
     ]);
 
     return {
-      items: await attachCategories(docs),
+      items: hideSpecialUrls(await attachCategories(docs), canSeeSpecial),
       page,
       limit,
       total,
@@ -186,11 +193,11 @@ export const resourceService = {
   },
 
   async recent(limit = 6, canSeeSpecial = false): Promise<ResourceWithCategory[]> {
-    const docs = await Resource.find(canSeeSpecial ? {} : { isSpecial: { $ne: true } })
+    const docs = await Resource.find({})
       .sort({ createdAt: -1 })
       .limit(limit)
       .lean<ResourceDoc[]>();
-    return attachCategories(docs);
+    return hideSpecialUrls(await attachCategories(docs), canSeeSpecial);
   },
 };
 

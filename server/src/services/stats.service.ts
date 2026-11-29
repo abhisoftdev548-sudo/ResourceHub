@@ -9,7 +9,7 @@ export const statsService = {
   async overview() {
     const [totalCategories, totalResources, recent] = await Promise.all([
       Category.countDocuments(),
-      Resource.countDocuments({ isSpecial: { $ne: true } }),
+      Resource.countDocuments(),
       resourceService.recent(6),
     ]);
     return { totalCategories, totalResources, recent };

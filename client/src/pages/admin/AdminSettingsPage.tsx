@@ -216,7 +216,7 @@ export function AdminSettingsPage() {
         <CardHeader>
           <CardTitle>Special resource access notice</CardTitle>
           <CardDescription>
-            This message appears on category pages when special resources are hidden from signed-out visitors.
+            This message appears in a modal when signed-out visitors try to open or download a special resource.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
