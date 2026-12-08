@@ -58,7 +58,11 @@ export function ResourcePreviewModal({ resource, open, onOpenChange }: ResourceP
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="grid h-[85vh] max-h-[calc(100vh-2rem)] max-w-5xl grid-rows-[auto,minmax(0,1fr),auto] overflow-hidden">
+      <DialogContent
+        className="grid h-[85vh] max-h-[calc(100vh-2rem)] max-w-5xl grid-rows-[auto,minmax(0,1fr),auto] overflow-hidden"
+        onEscapeKeyDown={(event) => event.preventDefault()}
+        onInteractOutside={(event) => event.preventDefault()}
+      >
         <DialogHeader>
           <DialogTitle className="truncate pr-6">{resource?.title ?? "Resource preview"}</DialogTitle>
           <DialogDescription>Preview this file in Google Drive or download it to your device.</DialogDescription>
