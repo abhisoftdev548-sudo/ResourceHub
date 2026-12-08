@@ -1,6 +1,6 @@
 const DRIVE_FILE_ID = /^[a-zA-Z0-9_-]+$/;
 
-export function toDriveDownloadUrl(value: string): string | null {
+function parseDriveFile(value: string): { id: string; type: string | null } | null {
   try {
     const url = new URL(value);
     if (
@@ -19,19 +19,34 @@ export function toDriveDownloadUrl(value: string): string | null {
     const idPath = url.pathname === "/open" || url.pathname === "/uc";
     const id = match?.[2] ?? (idPath ? url.searchParams.get("id") : null);
     if (!id || !DRIVE_FILE_ID.test(id)) return null;
-
-    if (match?.[1] === "document") {
-      return `https://docs.google.com/document/d/${id}/export?format=docx`;
-    }
-    if (match?.[1] === "spreadsheets") {
-      return `https://docs.google.com/spreadsheets/d/${id}/export?format=xlsx`;
-    }
-    if (match?.[1] === "presentation") {
-      return `https://docs.google.com/presentation/d/${id}/export?format=pptx`;
-    }
-
-    return `https://drive.google.com/uc?export=download&id=${encodeURIComponent(id)}`;
+    return { id, type: match?.[1] ?? null };
   } catch {
     return null;
   }
+}
+
+export function toDrivePreviewUrl(value: string): string | null {
+  const file = parseDriveFile(value);
+  if (!file) return null;
+
+  const type = file.type ?? "file";
+  const host = type === "file" ? "drive.google.com" : "docs.google.com";
+  return `https://${host}/${type}/d/${encodeURIComponent(file.id)}/preview`;
+}
+
+export function toDriveDownloadUrl(value: string): string | null {
+  const file = parseDriveFile(value);
+  if (!file) return null;
+
+  if (file.type === "document") {
+    return `https://docs.google.com/document/d/${encodeURIComponent(file.id)}/export?format=docx`;
+  }
+  if (file.type === "spreadsheets") {
+    return `https://docs.google.com/spreadsheets/d/${encodeURIComponent(file.id)}/export?format=xlsx`;
+  }
+  if (file.type === "presentation") {
+    return `https://docs.google.com/presentation/d/${encodeURIComponent(file.id)}/export?format=pptx`;
+  }
+
+  return `https://drive.google.com/uc?export=download&id=${encodeURIComponent(file.id)}`;
 }

@@ -8,10 +8,11 @@ import { resourceTypeLabel } from "./resource-card";
 import { categoryIcon } from "@/components/category/category-icons";
 import type { Resource } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
-import { openResource } from "@/lib/resource-access";
+import { isDriveResource, openResource } from "@/lib/resource-access";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { SpecialResourceWarningModal } from "./special-resource-warning-modal";
+import { ResourcePreviewModal } from "./resource-preview-modal";
 
 interface ResourceDetailModalProps {
   resource: Resource | null;
@@ -22,6 +23,8 @@ interface ResourceDetailModalProps {
 export function ResourceDetailModal({ resource, open, onOpenChange }: ResourceDetailModalProps) {
   const { isAuthenticated } = useAuth();
   const [warningOpen, setWarningOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const isDrive = resource ? isDriveResource(resource) : false;
 
   if (!resource) return null;
   const CatIcon = categoryIcon(resource.category?.icon);
@@ -30,6 +33,11 @@ export function ResourceDetailModal({ resource, open, onOpenChange }: ResourceDe
     if (!resource) return;
     if (resource.isSpecial && !isAuthenticated) {
       setWarningOpen(true);
+      return;
+    }
+
+    if (isDrive) {
+      setPreviewOpen(true);
       return;
     }
 
@@ -48,11 +56,11 @@ export function ResourceDetailModal({ resource, open, onOpenChange }: ResourceDe
         <DialogHeader>
           <div className="flex items-center gap-2">
             <Badge variant="info">
-              {resource.deliveryType === "link"
-                ? "External link"
-                : resource.resourceType === "link"
+              {isDrive
+                ? resource.resourceType === "link"
                   ? "Drive download"
-                  : resourceTypeLabel(resource.resourceType)}
+                  : resourceTypeLabel(resource.resourceType)
+                : "External link"}
             </Badge>
             {resource.isSpecial ? (
               <Badge variant="warning">
@@ -83,7 +91,7 @@ export function ResourceDetailModal({ resource, open, onOpenChange }: ResourceDe
           <div className="flex items-center gap-2.5">
             <Link2 className="h-4 w-4 text-primary" />
             <span className="text-muted-foreground">Destination:</span>
-            <span className="font-medium">{resource.deliveryType === "link" ? "External link" : "Google Drive download"}</span>
+            <span className="font-medium">{isDrive ? "Google Drive download" : "External link"}</span>
           </div>
         </div>
 
@@ -94,12 +102,15 @@ export function ResourceDetailModal({ resource, open, onOpenChange }: ResourceDe
             Close
           </Button>
           <Button onClick={handleOpen}>
-            {resource.deliveryType === "link" ? <ExternalLink className="h-4 w-4" /> : <Download className="h-4 w-4" />}
-            {resource.deliveryType === "link" ? "Open link" : "Download Resource"}
+            {isDrive ? <Download className="h-4 w-4" /> : <ExternalLink className="h-4 w-4" />}
+            {isDrive ? "Preview & Download" : "Open link"}
           </Button>
         </div>
       </DialogContent>
       <SpecialResourceWarningModal open={warningOpen} onOpenChange={setWarningOpen} />
+      {isDrive ? (
+        <ResourcePreviewModal resource={resource} open={previewOpen} onOpenChange={setPreviewOpen} />
+      ) : null}
     </Dialog>
   );
 }

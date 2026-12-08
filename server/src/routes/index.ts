@@ -40,12 +40,12 @@ const writeLimiter = rateLimit({
   message: { success: false, error: { code: "RATE_LIMITED", message: "Too many requests. Please slow down." } },
 });
 
-const downloadLimiter = rateLimit({
+const resourceAccessLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 120,
   standardHeaders: "draft-7",
   legacyHeaders: false,
-  message: { success: false, error: { code: "RATE_LIMITED", message: "Too many downloads. Please try again later." } },
+  message: { success: false, error: { code: "RATE_LIMITED", message: "Too many resource requests. Please try again later." } },
 });
 
 // ── Auth ────────────────────────────────────────────────────────────────────
@@ -67,8 +67,9 @@ apiRouter.get("/categories", asyncHandler(categoryController.list));
 apiRouter.get("/categories/:slug", asyncHandler(categoryController.getBySlug));
 apiRouter.get("/categories/:slug/resources", optionalAuth, validateQuery(listQuerySchema), asyncHandler(resourceController.listByCategory));
 apiRouter.get("/resources", optionalAuth, validateQuery(listQuerySchema), asyncHandler(resourceController.list));
-apiRouter.get("/resources/:id/open", optionalAuth, downloadLimiter, asyncHandler(resourceController.open));
-apiRouter.get("/resources/:id/download", optionalAuth, downloadLimiter, asyncHandler(resourceController.download));
+apiRouter.get("/resources/:id/open", optionalAuth, resourceAccessLimiter, asyncHandler(resourceController.open));
+apiRouter.get("/resources/:id/preview", optionalAuth, resourceAccessLimiter, asyncHandler(resourceController.preview));
+apiRouter.get("/resources/:id/download", optionalAuth, resourceAccessLimiter, asyncHandler(resourceController.download));
 apiRouter.get("/resources/:id", optionalAuth, asyncHandler(resourceController.getById));
 apiRouter.get("/dashboard/overview", asyncHandler(statsController.overview));
 apiRouter.get("/settings", asyncHandler(settingsController.getPublic));

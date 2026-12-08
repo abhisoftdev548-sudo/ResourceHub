@@ -5,7 +5,7 @@ import { resourceService } from "../services/resource.service.js";
 import type { listQuerySchema } from "../validators/schemas.js";
 import type { z } from "zod";
 import { ApiError } from "../utils/apiError.js";
-import { toDriveDownloadUrl } from "../utils/driveLink.js";
+import { toDriveDownloadUrl, toDrivePreviewUrl } from "../utils/driveLink.js";
 import { logger } from "../utils/logger.js";
 import { resourceClickService } from "../services/resource-click.service.js";
 
@@ -86,12 +86,12 @@ export const resourceController = {
   async open(req: Request, res: Response) {
     const resource = await resourceService.getById(req.params.id, Boolean(req.user));
     await resourceClickService.record(resource, req, res);
-    if (resource.deliveryType === "link") {
+    const downloadUrl = toDriveDownloadUrl(resource.url);
+    if (resource.deliveryType === "link" && !downloadUrl) {
       res.json({ success: true, data: { url: resource.url } });
       return;
     }
 
-    const downloadUrl = toDriveDownloadUrl(resource.url);
     if (!downloadUrl) {
       throw ApiError.badRequest("This resource does not have a valid Google Drive download link");
     }
@@ -138,6 +138,17 @@ export const resourceController = {
       }
       throw new ApiError(502, "Google Drive download was interrupted. Please try again.", "DRIVE_DOWNLOAD_FAILED");
     }
+  },
+
+  async preview(req: Request, res: Response) {
+    const resource = await resourceService.getById(req.params.id, Boolean(req.user));
+    const previewUrl = toDrivePreviewUrl(resource.url);
+    if (!previewUrl) {
+      throw ApiError.badRequest("This resource does not have a valid Google Drive preview link.");
+    }
+
+    await resourceClickService.record(resource, req, res);
+    res.json({ success: true, data: { url: previewUrl } });
   },
 
   async download(req: Request, res: Response) {

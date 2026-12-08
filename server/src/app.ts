@@ -18,7 +18,16 @@ export function createApp() {
 
   // ── Security & parsing ────────────────────────────────────────────────────
   app.set("trust proxy", 1);
-  app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: "cross-origin" },
+      contentSecurityPolicy: {
+        directives: {
+          frameSrc: ["'self'", "https://drive.google.com", "https://docs.google.com"],
+        },
+      },
+    }),
+  );
   app.use(
     cors({
       origin: env.CLIENT_ORIGIN === "*" ? true : env.CLIENT_ORIGIN.split(",").map((o) => o.trim()),

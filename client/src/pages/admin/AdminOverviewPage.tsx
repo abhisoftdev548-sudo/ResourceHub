@@ -1,9 +1,10 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { motion } from "motion/react";
 import { FolderOpen, Library, Users, Plus, ArrowRight, Clock, TrendingUp, MousePointerClick } from "lucide-react";
 import { api } from "@/lib/api";
-import type { AdminStats } from "@/lib/types";
+import type { AdminStats, Resource } from "@/lib/types";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,10 +12,12 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { categoryIcon } from "@/components/category/category-icons";
 import { timeAgo } from "@/lib/utils";
-import { openResource } from "@/lib/resource-access";
+import { isDriveResource, openResource } from "@/lib/resource-access";
 import { toast } from "sonner";
+import { ResourcePreviewModal } from "@/components/resource/resource-preview-modal";
 
 export function AdminOverviewPage() {
+  const [previewResource, setPreviewResource] = useState<Resource | null>(null);
   const { data, isLoading } = useQuery({
     queryKey: ["admin-stats"],
     queryFn: () => api<{ success: true; data: AdminStats }>("/admin/stats"),
@@ -208,14 +211,18 @@ export function AdminOverviewPage() {
                       variant="ghost"
                       size="sm"
                       onClick={() => {
-                        void openResource(resource).catch((error: unknown) => {
-                          toast.error("Could not open resource", {
-                            description: error instanceof Error ? error.message : "Please try again.",
+                        if (isDriveResource(resource)) {
+                          setPreviewResource(resource);
+                        } else {
+                          void openResource(resource).catch((error: unknown) => {
+                            toast.error("Could not open resource", {
+                              description: error instanceof Error ? error.message : "Please try again.",
+                            });
                           });
-                        });
+                        }
                       }}
                     >
-                      {resource.deliveryType === "link" ? "Open link" : "Download"}
+                      {isDriveResource(resource) ? "Preview" : "Open link"}
                     </Button>
                   </li>
                 ))}
@@ -291,6 +298,14 @@ export function AdminOverviewPage() {
           </CardContent>
         </Card>
       </div>
+
+      <ResourcePreviewModal
+        resource={previewResource}
+        open={previewResource !== null}
+        onOpenChange={(open) => {
+          if (!open) setPreviewResource(null);
+        }}
+      />
     </div>
   );
 }

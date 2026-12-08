@@ -1,14 +1,15 @@
 import { useState } from "react";
 import { motion } from "motion/react";
-import { Download, Eye, ExternalLink, LockKeyhole } from "lucide-react";
+import { Eye, ExternalLink, LockKeyhole } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { Resource, ResourceType } from "@/lib/types";
 import { timeAgo, truncate } from "@/lib/utils";
-import { openResource } from "@/lib/resource-access";
+import { isDriveResource, openResource } from "@/lib/resource-access";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { SpecialResourceWarningModal } from "./special-resource-warning-modal";
+import { ResourcePreviewModal } from "./resource-preview-modal";
 
 const TYPE_LABELS: Record<ResourceType, string> = {
   notes: "Notes",
@@ -51,10 +52,17 @@ interface ResourceCardProps {
 export function ResourceCard({ resource, index = 0, onView, showCategory = true, actions }: ResourceCardProps) {
   const { isAuthenticated } = useAuth();
   const [warningOpen, setWarningOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const isDrive = isDriveResource(resource);
 
   async function handleOpen() {
     if (resource.isSpecial && !isAuthenticated) {
       setWarningOpen(true);
+      return;
+    }
+
+    if (isDrive) {
+      setPreviewOpen(true);
       return;
     }
 
@@ -78,11 +86,11 @@ export function ResourceCard({ resource, index = 0, onView, showCategory = true,
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-wrap gap-2">
           <Badge variant={TYPE_VARIANTS[resource.resourceType] ?? "secondary"}>
-            {resource.deliveryType === "link"
-              ? "External link"
-              : resource.resourceType === "link"
+            {isDrive
+              ? resource.resourceType === "link"
                 ? "Drive download"
-                : resourceTypeLabel(resource.resourceType)}
+                : resourceTypeLabel(resource.resourceType)
+              : "External link"}
           </Badge>
           {resource.isSpecial ? (
             <Badge variant="warning">
@@ -112,12 +120,15 @@ export function ResourceCard({ resource, index = 0, onView, showCategory = true,
             </Button>
           ) : null}
           <Button size="sm" onClick={handleOpen}>
-            {resource.deliveryType === "link" ? <ExternalLink className="h-4 w-4" /> : <Download className="h-4 w-4" />}
-            {resource.deliveryType === "link" ? "Open link" : "Download"}
+            {isDrive ? <Eye className="h-4 w-4" /> : <ExternalLink className="h-4 w-4" />}
+            {isDrive ? "Preview" : "Open link"}
           </Button>
         </div>
       </div>
       <SpecialResourceWarningModal open={warningOpen} onOpenChange={setWarningOpen} />
+      {isDrive ? (
+        <ResourcePreviewModal resource={resource} open={previewOpen} onOpenChange={setPreviewOpen} />
+      ) : null}
     </motion.article>
   );
 }

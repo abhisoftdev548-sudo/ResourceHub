@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { motion } from "motion/react";
-import { Plus, Pencil, Trash2, Download, ExternalLink, Library, SlidersHorizontal, LockKeyhole } from "lucide-react";
+import { Plus, Pencil, Trash2, Eye, ExternalLink, Library, SlidersHorizontal, LockKeyhole } from "lucide-react";
 import { toast } from "sonner";
 import { api, ApiError } from "@/lib/api";
 import type { Category, PaginatedResponse, Resource } from "@/lib/types";
@@ -15,9 +15,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ResourceFormModal } from "@/components/admin/resource-form-modal";
 import { DeleteDialog } from "@/components/admin/delete-dialog";
 import { ResourceDetailModal } from "@/components/resource/resource-detail-modal";
+import { ResourcePreviewModal } from "@/components/resource/resource-preview-modal";
 import { resourceTypeLabel } from "@/components/resource/resource-card";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
-import { openResource } from "@/lib/resource-access";
+import { isDriveResource, openResource } from "@/lib/resource-access";
 
 interface CategoryResponse {
   success: true;
@@ -36,6 +37,7 @@ export function AdminResourcesPage() {
   const [deleting, setDeleting] = useState<Resource | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [detailResource, setDetailResource] = useState<Resource | null>(null);
+  const [previewResource, setPreviewResource] = useState<Resource | null>(null);
   const search = useDebouncedValue(searchInput, 350);
 
   // Support /admin/resources?add=1 deep link
@@ -185,24 +187,28 @@ export function AdminResourcesPage() {
                 </button>
                 <Badge variant={resource.isSpecial ? "warning" : "secondary"} className="hidden sm:inline-flex">
                   {resource.isSpecial ? <LockKeyhole className="mr-1 h-3 w-3" /> : null}
-                  {resource.deliveryType === "link" ? "External link" : "Drive download"}
+                  {isDriveResource(resource) ? "Drive download" : "External link"}
                 </Badge>
                 <div className="flex items-center gap-1.5">
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label={resource.deliveryType === "link" ? "Open resource link" : "Download resource"}
+                    aria-label={isDriveResource(resource) ? "Preview resource" : "Open resource link"}
                     onClick={() => {
-                      void openResource(resource).catch((error: unknown) => {
-                        const message = error instanceof Error ? error.message : "Please try again.";
-                        toast.error("Could not open resource", { description: message });
-                      });
+                      if (isDriveResource(resource)) {
+                        setPreviewResource(resource);
+                      } else {
+                        void openResource(resource).catch((error: unknown) => {
+                          const message = error instanceof Error ? error.message : "Please try again.";
+                          toast.error("Could not open resource", { description: message });
+                        });
+                      }
                     }}
                   >
-                      {resource.deliveryType === "link" ? (
-                        <ExternalLink className="h-4 w-4" />
+                      {isDriveResource(resource) ? (
+                        <Eye className="h-4 w-4" />
                       ) : (
-                        <Download className="h-4 w-4" />
+                        <ExternalLink className="h-4 w-4" />
                       )}
                   </Button>
                   <Button
@@ -302,6 +308,14 @@ export function AdminResourcesPage() {
         open={detailResource !== null}
         onOpenChange={(open) => {
           if (!open) setDetailResource(null);
+        }}
+      />
+
+      <ResourcePreviewModal
+        resource={previewResource}
+        open={previewResource !== null}
+        onOpenChange={(open) => {
+          if (!open) setPreviewResource(null);
         }}
       />
     </div>
