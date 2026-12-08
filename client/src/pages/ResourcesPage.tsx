@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { motion } from "motion/react";
-import { SlidersHorizontal, FileSearch, ArrowLeft, LayoutGrid, LockKeyhole } from "lucide-react";
+import { SlidersHorizontal, FileSearch, ArrowLeft, LayoutGrid, Sparkles } from "lucide-react";
 import { api } from "@/lib/api";
 import type { Category, PaginatedResponse, Resource } from "@/lib/types";
 import { SearchBar } from "@/components/search-bar";
@@ -77,13 +77,6 @@ export function ResourcesPage() {
     Boolean(activeCategoryMeta?.hasSpecialResources) ||
     (activeCategory === "all" && categories.some((category) => category.hasSpecialResources)) ||
     resources.some((resource) => resource.isSpecial);
-  const { data: settingsData } = useQuery({
-    queryKey: ["hub-settings"],
-    queryFn: () =>
-      api<{ success: true; data: { restrictedResourceMessage: string } }>("/settings"),
-    enabled: hasSpecialResources && !isAuthenticated,
-  });
-
   function updateParam(key: string, value: string) {
     const next = new URLSearchParams(searchParams);
     if (value && value !== "all") next.set(key, value);
@@ -93,7 +86,7 @@ export function ResourcesPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-14">
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: 14 }}
@@ -119,26 +112,35 @@ export function ResourcesPage() {
         </p>
       </motion.div>
 
-      {hasSpecialResources && !isAuthenticated ? (
-        <div
-          className="mt-6 flex flex-col gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100 sm:flex-row sm:items-center sm:justify-between"
+      {!isAuthenticated ? (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3 }}
+          className="mt-6 flex flex-col gap-4 rounded-2xl border border-primary/15 bg-primary/[0.04] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
           role="note"
         >
-          <p className="flex items-start gap-2 text-sm">
-            <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>
-              {settingsData?.data.restrictedResourceMessage ??
-                "Special resources are visible, but you need an account to open or download them."}
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <Sparkles className="h-5 w-5" />
             </span>
-          </p>
-          <Button size="sm" asChild className="shrink-0">
-            <Link to="/register">Create account</Link>
+            <div>
+              <p className="font-semibold">Get more from your resource library</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {hasSpecialResources
+                  ? "Browse public resources freely. A free account also unlocks special materials and your student dashboard."
+                  : "Browse public resources freely. A free account also gives you access to your student dashboard."}
+              </p>
+            </div>
+          </div>
+          <Button asChild className="w-full shrink-0 sm:w-auto">
+            <Link to="/register">Create free account</Link>
           </Button>
-        </div>
+        </motion.div>
       ) : null}
 
       {/* Controls */}
-      <div className="mt-8 flex flex-col gap-3 lg:flex-row lg:items-center">
+      <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
         <SearchBar
           value={searchInput}
           onChange={(value) => {
@@ -146,11 +148,11 @@ export function ResourcesPage() {
             setPage(1);
           }}
           placeholder="Search by title, description or type…"
-          className="lg:max-w-md"
+          className="w-full sm:max-w-md"
         />
         <div className="flex items-center gap-3">
           <Select value={sort} onValueChange={(value) => { setSort(value); setPage(1); updateParam("sort", value); }}>
-            <SelectTrigger className="w-[180px]" aria-label="Sort resources">
+            <SelectTrigger className="w-full sm:w-[180px]" aria-label="Sort resources">
               <SlidersHorizontal className="mr-2 h-4 w-4 text-muted-foreground" />
               <SelectValue placeholder="Sort by" />
             </SelectTrigger>

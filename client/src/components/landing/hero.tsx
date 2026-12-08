@@ -20,7 +20,6 @@ export function Hero() {
         tl.from("[data-hero-badge]", { y: 20, opacity: 0, duration: 0.5 })
           .from("[data-hero-line]", { y: 36, opacity: 0, duration: 0.7, stagger: 0.12 }, "-=0.2")
           .from("[data-hero-sub]", { y: 24, opacity: 0, duration: 0.6 }, "-=0.35")
-          .from("[data-hero-cta]", { y: 18, opacity: 0, duration: 0.5, stagger: 0.08 }, "-=0.3")
           .from("[data-hero-stat]", { y: 16, opacity: 0, duration: 0.5, stagger: 0.08 }, "-=0.25")
           .from("[data-hero-visual]", { x: 48, opacity: 0, scale: 0.94, duration: 0.9 }, "-=0.7");
 
@@ -56,7 +55,7 @@ export function Hero() {
 
   return (
     <section ref={root} className="relative overflow-hidden">
-      <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 pb-20 pt-16 sm:px-6 lg:grid-cols-2 lg:gap-8 lg:px-8 lg:pb-28 lg:pt-24">
+      <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 pb-12 pt-10 sm:px-6 sm:pb-20 sm:pt-16 lg:grid-cols-2 lg:gap-8 lg:px-8 lg:pb-28 lg:pt-24">
         {/* Copy */}
         <div>
           <span
@@ -67,7 +66,7 @@ export function Hero() {
             Your class's complete academic toolkit
           </span>
 
-          <h1 className="mt-6 text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
+          <h1 className="mt-5 text-4xl font-bold leading-[1.08] tracking-tight sm:mt-6 sm:text-5xl lg:text-6xl">
             <span data-hero-line className="block">
               Every resource
             </span>
@@ -79,50 +78,50 @@ export function Hero() {
             </span>
           </h1>
 
-          <p data-hero-sub className="mt-6 max-w-xl text-balance text-lg text-muted-foreground">
+          <p data-hero-sub className="mt-5 max-w-xl text-balance text-base leading-relaxed text-muted-foreground sm:mt-6 sm:text-lg">
             Notes, question papers, syllabi, practicals and the links that matter — organized by category, searchable
             in seconds, and always up to date. Stop hunting through chat groups. Start learning.
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Button data-hero-cta size="lg" asChild>
-              <Link to="/resources">
-                Explore Resources
+          <div className="mt-7 flex flex-col items-stretch gap-3 min-[420px]:flex-row min-[420px]:items-center">
+            <Button size="lg" asChild>
+              <Link to="/resources" className="justify-center">
+                See resources
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </Button>
-            <Button data-hero-cta size="lg" variant="outline" asChild>
-              <Link to="/register">Get Started</Link>
+            <Button size="lg" variant="outline" asChild>
+              <Link to="/register" className="justify-center">Create free account</Link>
             </Button>
           </div>
 
-          <dl className="mt-10 grid max-w-md grid-cols-3 gap-4">
+          <dl className="mt-8 grid max-w-md grid-cols-3 gap-2 sm:mt-10 sm:gap-4">
             {[
               { label: "Resource categories", value: "8+" },
               { label: "Always free", value: "100%" },
               { label: "Built for", value: "Students" },
             ].map((stat) => (
-              <div key={stat.label} data-hero-stat className="rounded-xl border bg-card px-4 py-3 shadow-sm">
+              <div key={stat.label} data-hero-stat className="rounded-xl border bg-card px-3 py-3 shadow-sm sm:px-4">
                 <dt className="sr-only">{stat.label}</dt>
-                <dd className="text-xl font-semibold text-primary">{stat.value}</dd>
-                <dd className="mt-0.5 text-xs text-muted-foreground">{stat.label}</dd>
+                <dd className="text-lg font-semibold text-primary sm:text-xl">{stat.value}</dd>
+                <dd className="mt-0.5 text-[11px] leading-tight text-muted-foreground sm:text-xs">{stat.label}</dd>
               </div>
             ))}
           </dl>
         </div>
 
         {/* Animated visual composition */}
-        <div data-hero-visual className="relative mx-auto w-full max-w-lg lg:max-w-none">
-          <div className="relative aspect-square w-full">
+        <div data-hero-visual className="relative mx-auto w-full max-w-sm sm:max-w-lg lg:max-w-none">
+          <div className="relative aspect-[1.1/1] w-full sm:aspect-square">
             {/* Central hub */}
-            <div className="absolute inset-[18%] rounded-3xl border bg-card p-6 shadow-xl">
-              <div className="flex h-full flex-col justify-center gap-4">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
-                  <BookOpenCheck className="h-6 w-6" />
+            <div className="absolute inset-[19%] rounded-3xl border bg-card p-4 shadow-xl sm:p-6">
+              <div className="flex h-full flex-col justify-center gap-3 sm:gap-4">
+                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary text-primary-foreground sm:h-12 sm:w-12">
+                  <BookOpenCheck className="h-5 w-5 sm:h-6 sm:w-6" />
                 </div>
                 <div>
-                  <p className="font-semibold tracking-tight">Class Resource Hub</p>
-                  <p className="mt-1 text-sm text-muted-foreground">
+                  <p className="text-sm font-semibold tracking-tight sm:text-base">Class Resource Hub</p>
+                  <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
                     Centralized. Organized. Beautiful.
                   </p>
                 </div>
@@ -137,7 +136,7 @@ export function Hero() {
             {/* Floating cards */}
             <div
               data-float="1"
-              className="absolute left-0 top-[8%] w-44 rounded-2xl border bg-card p-4 shadow-lg sm:w-52"
+              className="absolute left-0 top-[8%] w-36 rounded-2xl border bg-card p-3 shadow-lg sm:w-52 sm:p-4"
             >
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted text-foreground">
@@ -152,7 +151,7 @@ export function Hero() {
 
             <div
               data-float="2"
-              className="absolute right-0 top-[34%] w-40 rounded-2xl border bg-card p-4 shadow-lg sm:w-48"
+              className="absolute right-0 top-[34%] w-36 rounded-2xl border bg-card p-3 shadow-lg sm:w-48 sm:p-4"
             >
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted text-foreground">
@@ -167,7 +166,7 @@ export function Hero() {
 
             <div
               data-float="3"
-              className="absolute bottom-[6%] left-[10%] w-44 rounded-2xl border bg-card p-4 shadow-lg sm:w-52"
+              className="absolute bottom-[6%] left-[10%] w-36 rounded-2xl border bg-card p-3 shadow-lg sm:w-52 sm:p-4"
             >
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted text-foreground">
