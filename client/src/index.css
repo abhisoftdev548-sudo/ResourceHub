@@ -2,50 +2,64 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Design tokens, "pine and brass".
+ *   pine       deep green-black, the colour of old library bindings (text, primary actions)
+ *   bone       cool off-white page
+ *   brass      muted gold, the single accent (calls to action, active states)
+ */
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 4%;
+    --background: 75 14% 96%;
+    --foreground: 170 32% 9%;
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 4%;
+    --card-foreground: 170 32% 9%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 4%;
-    --primary: 0 0% 9%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96%;
-    --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96%;
-    --muted-foreground: 0 0% 45%;
-    --accent: 0 0% 96%;
-    --accent-foreground: 0 0% 9%;
-    --destructive: 0 0% 20%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 90%;
-    --input: 0 0% 90%;
-    --ring: 0 0% 40%;
-    --radius: 0.75rem;
+    --popover-foreground: 170 32% 9%;
+    --primary: 171 63% 14%;
+    --primary-foreground: 75 20% 97%;
+    --secondary: 100 10% 92%;
+    --secondary-foreground: 170 32% 9%;
+    --muted: 100 10% 93%;
+    --muted-foreground: 165 9% 35%;
+    --accent: 100 12% 92%;
+    --accent-foreground: 170 32% 9%;
+    --destructive: 354 60% 42%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 110 9% 86%;
+    --input: 110 9% 78%;
+    --ring: 171 55% 28%;
+    --highlight: 41 52% 56%;
+    --highlight-foreground: 171 63% 9%;
+    --margin: 36 78% 29%;
+    --rule: 110 9% 88%;
+    --radius: 0.625rem;
   }
 
   .dark {
-    --background: 0 0% 3%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 7%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 7%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 14%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14%;
-    --muted-foreground: 0 0% 65%;
-    --accent: 0 0% 14%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 0% 75%;
-    --destructive-foreground: 0 0% 9%;
-    --border: 0 0% 18%;
-    --input: 0 0% 18%;
-    --ring: 0 0% 65%;
+    --background: 170 35% 5.5%;
+    --foreground: 90 14% 92%;
+    --card: 170 26% 8.5%;
+    --card-foreground: 90 14% 92%;
+    --popover: 170 26% 8.5%;
+    --popover-foreground: 90 14% 92%;
+    --primary: 41 55% 62%;
+    --primary-foreground: 171 63% 8%;
+    --secondary: 170 20% 13%;
+    --secondary-foreground: 90 14% 92%;
+    --muted: 170 20% 12%;
+    --muted-foreground: 150 8% 62%;
+    --accent: 170 20% 13%;
+    --accent-foreground: 90 14% 92%;
+    --destructive: 354 70% 66%;
+    --destructive-foreground: 170 35% 6%;
+    --border: 170 18% 16%;
+    --input: 170 18% 21%;
+    --ring: 41 55% 62%;
+    --highlight: 41 55% 60%;
+    --highlight-foreground: 171 63% 8%;
+    --margin: 41 70% 64%;
+    --rule: 170 18% 14%;
   }
 
   * {
@@ -53,18 +67,33 @@
   }
 
   html {
+    /* Native smooth scrolling: runs on the compositor, no JS scroll-hijacking,
+       so it stays smooth on low-end phones and never fights modal scrolling. */
     scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
     -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-family: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-family: "Hanken Grotesk Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
     overflow-x: hidden;
+    overscroll-behavior-y: none;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: "Newsreader Variable", Georgia, "Times New Roman", serif;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    font-optical-sizing: auto;
   }
 
   ::selection {
-    @apply bg-primary/20;
+    background: hsl(var(--highlight) / 0.55);
+    color: hsl(var(--highlight-foreground));
   }
 
   /* Consistent focus visibility for keyboard users */
@@ -77,8 +106,10 @@
   .text-balance {
     text-wrap: balance;
   }
+  /* Header surface: opaque-ish instead of backdrop-blur. Blur re-renders every
+     scroll frame and is the #1 cause of janky scrolling on mid-range phones. */
   .glass {
-    @apply bg-background/80 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60;
+    @apply bg-background;
   }
   .scrollbar-thin::-webkit-scrollbar {
     width: 6px;
@@ -86,6 +117,31 @@
   }
   .scrollbar-thin::-webkit-scrollbar-thumb {
     @apply rounded-full bg-muted-foreground/30;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  /* Ruled notebook paper. Static gradient: painted once, free while scrolling. */
+  .ruled {
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 31px,
+      hsl(var(--rule)) 31px,
+      hsl(var(--rule)) 32px
+    );
+  }
+  /* Skip rendering work for off-screen cards until they near the viewport. */
+  .defer-render {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 190px;
+  }
+  .fade-x {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
   }
 }
 

@@ -8,6 +8,8 @@ import { MarketingShell } from "@/components/layout/marketing-shell";
 import { AuthGuard, DashboardShell } from "@/components/layout/dashboard-shell";
 import { AdminShell } from "@/components/layout/admin-shell";
 import { PageLoader } from "@/components/ui/spinner";
+import { ResourceActionsProvider } from "@/components/resource/resource-actions";
+import { ScrollToTop } from "@/components/layout/scroll-to-top";
 import { LandingPage } from "@/pages/LandingPage";
 import { ResourcesPage } from "@/pages/ResourcesPage";
 import { AboutPage } from "@/pages/AboutPage";
@@ -51,6 +53,8 @@ export function App() {
       <ThemeProvider>
         <AuthProvider>
           <BrowserRouter>
+            <ScrollToTop />
+            <ResourceActionsProvider>
             <Suspense fallback={<PageLoader />}>
               <Routes>
                 {/* Public site */}
@@ -87,8 +91,9 @@ export function App() {
                 <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </Suspense>
+            </ResourceActionsProvider>
           </BrowserRouter>
-          <Toaster richColors position="top-right" closeButton />
+          <Toaster position="top-center" closeButton />
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>

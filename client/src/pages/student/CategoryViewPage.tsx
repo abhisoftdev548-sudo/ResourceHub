@@ -26,8 +26,8 @@ import { useAuth } from "@/hooks/useAuth";
 const SORT_OPTIONS = [
   { value: "newest", label: "Newest first" },
   { value: "oldest", label: "Oldest first" },
-  { value: "title-asc", label: "Title A → Z" },
-  { value: "title-desc", label: "Title Z → A" },
+  { value: "title-asc", label: "Title A to Z" },
+  { value: "title-desc", label: "Title Z to A" },
 ];
 
 /**
@@ -115,7 +115,7 @@ export function CategoryViewPage() {
           )}
           <div>
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-balance text-3xl font-bold tracking-tight">
+              <h1 className="text-balance text-3xl font-medium tracking-tight">
                 {categoryLoading ? <Skeleton className="h-9 w-56" /> : category?.name}
               </h1>
               {category ? (
@@ -167,7 +167,7 @@ export function CategoryViewPage() {
 
       {/* Resources */}
       {isLoading ? (
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="rounded-2xl border bg-card p-5">
               <Skeleton className="h-6 w-24 rounded-full" />
@@ -182,7 +182,7 @@ export function CategoryViewPage() {
         </div>
       ) : resources.length > 0 ? (
         <>
-          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {resources.map((resource, index) => (
               <ResourceCard
                 key={resource._id}

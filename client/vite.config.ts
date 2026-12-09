@@ -33,7 +33,6 @@ export default defineConfig({
           react: ["react", "react-dom", "react-router-dom"],
           query: ["@tanstack/react-query"],
           motion: ["motion"],
-          gsap: ["gsap"],
           icons: ["lucide-react"],
           radix: [
             "@radix-ui/react-dialog",

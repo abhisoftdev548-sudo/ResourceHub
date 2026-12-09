@@ -76,7 +76,7 @@ export function AdminCategoriesPage() {
 
       {/* Grid */}
       {isLoading ? (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="rounded-2xl border bg-card p-5">
               <div className="flex items-start justify-between">
@@ -89,7 +89,7 @@ export function AdminCategoriesPage() {
           ))}
         </div>
       ) : categories.length > 0 ? (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {categories.map((category, index) => {
             const Icon = categoryIcon(category.icon);
             return (

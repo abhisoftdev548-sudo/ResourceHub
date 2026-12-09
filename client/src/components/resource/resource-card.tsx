@@ -1,44 +1,70 @@
-import { useState } from "react";
-import { motion } from "motion/react";
-import { Eye, ExternalLink, LockKeyhole } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { memo } from "react";
+import {
+  BookOpen,
+  ClipboardList,
+  ExternalLink,
+  Eye,
+  FileQuestion,
+  FileText,
+  FlaskConical,
+  Info,
+  LockKeyhole,
+  NotebookPen,
+  PlayCircle,
+  ScrollText,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
 import type { Resource, ResourceType } from "@/lib/types";
-import { timeAgo, truncate } from "@/lib/utils";
-import { isDriveResource, openResource } from "@/lib/resource-access";
-import { toast } from "sonner";
+import { cn, timeAgo, truncate } from "@/lib/utils";
+import { isDriveResource } from "@/lib/resource-access";
 import { useAuth } from "@/hooks/useAuth";
-import { SpecialResourceWarningModal } from "./special-resource-warning-modal";
-import { ResourcePreviewModal } from "./resource-preview-modal";
+import { useResourceActions } from "./resource-actions";
 
-const TYPE_LABELS: Record<ResourceType, string> = {
-  notes: "Notes",
-  "question-paper": "Question Paper",
-  syllabus: "Syllabus",
-  assignment: "Assignment",
-  practical: "Practical",
-  reference: "Reference",
-  video: "Video",
-  tool: "Tool",
-  link: "Resource",
-  other: "Resource",
-};
+interface TypeStyle {
+  label: string;
+  icon: LucideIcon;
+  /** Icon tile style. Type is carried by icon and label; colour is kept for actions. */
+  tone: string;
+}
 
-const TYPE_VARIANTS: Record<ResourceType, "info" | "success" | "warning" | "secondary" | "default"> = {
-  notes: "info",
-  "question-paper": "warning",
-  syllabus: "secondary",
-  assignment: "default",
-  practical: "success",
-  reference: "secondary",
-  video: "warning",
-  tool: "info",
-  link: "secondary",
-  other: "secondary",
+const TONE = "border bg-secondary text-primary";
+
+const TYPES: Record<ResourceType, TypeStyle> = {
+  notes: { label: "Notes", icon: NotebookPen, tone: TONE },
+  "question-paper": {
+    label: "Question paper",
+    icon: FileQuestion,
+    tone: TONE,
+  },
+  syllabus: {
+    label: "Syllabus",
+    icon: ScrollText,
+    tone: TONE,
+  },
+  assignment: {
+    label: "Assignment",
+    icon: ClipboardList,
+    tone: TONE,
+  },
+  practical: {
+    label: "Practical",
+    icon: FlaskConical,
+    tone: TONE,
+  },
+  reference: {
+    label: "Reference",
+    icon: BookOpen,
+    tone: TONE,
+  },
+  video: { label: "Video", icon: PlayCircle, tone: TONE },
+  tool: { label: "Tool", icon: Wrench, tone: TONE },
+  link: { label: "Resource", icon: FileText, tone: TONE },
+  other: { label: "Resource", icon: FileText, tone: TONE },
 };
 
 export function resourceTypeLabel(type: ResourceType): string {
-  return TYPE_LABELS[type] ?? "Resource";
+  return TYPES[type]?.label ?? "Resource";
 }
 
 interface ResourceCardProps {
@@ -49,86 +75,91 @@ interface ResourceCardProps {
   actions?: React.ReactNode;
 }
 
-export function ResourceCard({ resource, index = 0, onView, showCategory = true, actions }: ResourceCardProps) {
+/**
+ * Index-card style resource tile.
+ * - Cheap: no JS animation per card, only a one-off CSS rise (transform/opacity).
+ * - Hover effects only on devices that can hover, so touch scrolling never triggers them.
+ * - Members-only cards for guests wear a red margin line and say what to do next.
+ */
+function ResourceCardBase({ resource, index = 0, onView, showCategory = true, actions }: ResourceCardProps) {
   const { isAuthenticated } = useAuth();
-  const [warningOpen, setWarningOpen] = useState(false);
-  const [previewOpen, setPreviewOpen] = useState(false);
+  const { open } = useResourceActions();
   const isDrive = isDriveResource(resource);
+  const type = TYPES[resource.resourceType] ?? TYPES.other;
+  const Icon = type.icon;
+  const locked = resource.isSpecial && !isAuthenticated;
 
-  async function handleOpen() {
-    if (resource.isSpecial && !isAuthenticated) {
-      setWarningOpen(true);
-      return;
-    }
-
-    if (isDrive) {
-      setPreviewOpen(true);
-      return;
-    }
-
-    try {
-      await openResource(resource);
-    } catch (error) {
-      toast.error("Could not open resource", {
-        description: error instanceof Error ? error.message : "Please try again.",
-      });
-    }
-  }
+  const actionLabel = locked ? "Sign up to open" : isDrive ? "Preview" : "Open link";
+  const ActionIcon = locked ? LockKeyhole : isDrive ? Eye : ExternalLink;
 
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 14 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-30px" }}
-      transition={{ duration: 0.35, delay: Math.min(index * 0.04, 0.25) }}
-      className="group flex h-full flex-col rounded-2xl border bg-card p-5 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md"
+    <article
+      style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
+      className={cn(
+        "defer-render group relative flex h-full animate-card-in flex-col rounded-xl border bg-card p-4 sm:p-5",
+        "transition-[border-color,transform] duration-200 [@media(hover:hover)]:hover:-translate-y-0.5 [@media(hover:hover)]:hover:border-primary/40",
+        locked && "border-l-[3px] border-l-highlight",
+      )}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
-          <Badge variant={TYPE_VARIANTS[resource.resourceType] ?? "secondary"}>
-            {isDrive
-              ? resource.resourceType === "link"
-                ? "Drive download"
-                : resourceTypeLabel(resource.resourceType)
-              : "External link"}
-          </Badge>
-          {resource.isSpecial ? (
-            <Badge variant="warning">
-              <LockKeyhole className="mr-1 h-3 w-3" />
-              Special
-            </Badge>
-          ) : null}
+      <div className="flex items-center gap-3">
+        <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-lg", type.tone)}>
+          <Icon className="h-5 w-5" strokeWidth={1.8} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium">{isDrive && resource.resourceType === "link" ? "Drive file" : type.label}</p>
+          <p className="truncate text-xs text-muted-foreground">
+            {showCategory && resource.category ? `${resource.category.name}, ` : ""}
+            {timeAgo(resource.createdAt)}
+          </p>
         </div>
-        {showCategory && resource.category ? (
-          <span className="text-xs text-muted-foreground">{resource.category.name}</span>
+        {resource.isSpecial ? (
+          <span
+            className={cn(
+              "inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium",
+              locked ? "bg-highlight/20 text-margin" : "bg-highlight/70 text-highlight-foreground",
+            )}
+          >
+            <LockKeyhole className="h-3 w-3" />
+            {locked ? "Members only" : "Special"}
+          </span>
         ) : null}
       </div>
 
-      <h3 className="mt-3 font-semibold leading-snug tracking-tight">{resource.title}</h3>
+      <h3 className="mt-4 text-[1.25rem] leading-snug">{resource.title}</h3>
       {resource.description ? (
-        <p className="mt-1.5 line-clamp-2 text-sm text-muted-foreground">{truncate(resource.description, 140)}</p>
+        <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+          {truncate(resource.description, 140)}
+        </p>
       ) : null}
 
-      <div className="mt-auto flex items-center justify-between gap-2 pt-4">
-        <span className="text-xs text-muted-foreground">Added {timeAgo(resource.createdAt)}</span>
-        <div className="flex items-center gap-2">
-          {actions}
-          {onView ? (
-            <Button variant="ghost" size="sm" onClick={() => onView(resource)}>
-              <Eye className="h-4 w-4" />
-              Details
-            </Button>
-          ) : null}
-          <Button size="sm" onClick={handleOpen}>
-            {isDrive ? <Eye className="h-4 w-4" /> : <ExternalLink className="h-4 w-4" />}
-            {isDrive ? "Preview" : "Open link"}
-          </Button>
-        </div>
+      <div className="mt-auto flex items-center gap-2 pt-4">
+        <button
+          type="button"
+          onClick={() => open(resource)}
+          className={cn(
+            "inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition-[background-color,transform] active:scale-[0.98]",
+            locked
+              ? "bg-highlight text-highlight-foreground hover:brightness-95"
+              : "bg-primary text-primary-foreground hover:bg-primary/90",
+          )}
+        >
+          <ActionIcon className="h-4 w-4 shrink-0" />
+          <span className="truncate">{actionLabel}</span>
+        </button>
+        {actions}
+        {onView ? (
+          <button
+            type="button"
+            onClick={() => onView(resource)}
+            aria-label={`Details for ${resource.title}`}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          >
+            <Info className="h-[18px] w-[18px]" />
+          </button>
+        ) : null}
       </div>
-      <SpecialResourceWarningModal open={warningOpen} onOpenChange={setWarningOpen} />
-      {isDrive ? (
-        <ResourcePreviewModal resource={resource} open={previewOpen} onOpenChange={setPreviewOpen} />
-      ) : null}
-    </motion.article>
+    </article>
   );
 }
+
+export const ResourceCard = memo(ResourceCardBase);

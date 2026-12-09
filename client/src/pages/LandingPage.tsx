@@ -1,16 +1,15 @@
 import { Hero } from "@/components/landing/hero";
 import { AboutSection } from "@/components/landing/about-section";
-import { CategoryPreview } from "@/components/landing/category-preview";
-import { ResourcePreview } from "@/components/landing/resource-preview";
+import { SignupCta } from "@/components/landing/signup-cta";
 import { FutureScope } from "@/components/landing/future-scope";
 
+/** Landing page. Resources and categories live on /resources, not here. */
 export function LandingPage() {
   return (
     <>
       <Hero />
       <AboutSection />
-      <CategoryPreview />
-      <ResourcePreview />
+      <SignupCta />
       <FutureScope />
     </>
   );

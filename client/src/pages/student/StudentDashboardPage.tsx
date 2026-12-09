@@ -85,7 +85,7 @@ export function StudentDashboardPage() {
             <GraduationCap className="h-4 w-4" />
             Student Dashboard
           </div>
-          <h1 className="mt-3 text-balance text-3xl font-bold tracking-tight sm:text-4xl">
+          <h1 className="mt-3 text-balance text-3xl font-medium tracking-tight sm:text-4xl">
             {greeting()}, {user?.name?.split(" ")[0] ?? "there"} 👋
           </h1>
           <p className="mt-2 max-w-xl text-balance text-muted-foreground">
@@ -160,7 +160,7 @@ export function StudentDashboardPage() {
               </Button>
             </div>
             {searchResults.length > 0 ? (
-              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {searchResults.map((resource, index) => (
                   <ResourceCard
                     key={resource._id}
@@ -203,7 +203,7 @@ export function StudentDashboardPage() {
         </div>
 
         {categoriesLoading ? (
-          <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="rounded-2xl border bg-card p-5">
                 <Skeleton className="h-11 w-11 rounded-xl" />
@@ -214,7 +214,7 @@ export function StudentDashboardPage() {
             ))}
           </div>
         ) : categories.length > 0 ? (
-          <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {categories.map((category, index) => (
               <CategoryCard
                 key={category._id}
@@ -242,7 +242,7 @@ export function StudentDashboardPage() {
         </div>
 
         {overviewLoading ? (
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 3 }).map((_, i) => (
               <Card key={i}>
                 <CardContent className="p-5">
@@ -255,7 +255,7 @@ export function StudentDashboardPage() {
             ))}
           </div>
         ) : overview?.recent && overview.recent.length > 0 ? (
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {overview.recent.map((resource, index) => (
               <ResourceCard
                 key={resource._id}

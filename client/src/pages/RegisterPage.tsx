@@ -72,18 +72,18 @@ export function RegisterPage() {
           transition={{ duration: 0.5 }}
           className="relative z-10 max-w-md px-10 text-center"
         >
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-highlight text-highlight-foreground">
             <UserPlus className="h-8 w-8" />
           </div>
-          <h2 className="mt-6 text-2xl font-bold tracking-tight">Join your class's resource hub</h2>
+          <h2 className="mt-6 text-2xl font-medium tracking-tight">Join your class's resource hub</h2>
           <p className="mt-3 text-muted-foreground">
-            Create a free account to browse curated academic resources shared by your class and administrators.
+            You can already browse most resources without an account. Sign up to unlock the special ones.
           </p>
           <ul className="mx-auto mt-6 max-w-xs space-y-2.5 text-left text-sm">
-            {["Instant access to all categories", "Search across every resource", "Always free for students"].map(
+            {["Open and download special resources", "A dashboard with the latest additions", "Free, and it takes under a minute"].map(
               (item) => (
                 <li key={item} className="flex items-center gap-2.5">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-primary">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-highlight text-highlight-foreground">
                     <Check className="h-3 w-3" />
                   </span>
                   {item}

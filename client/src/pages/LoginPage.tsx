@@ -59,10 +59,10 @@ export function LoginPage() {
           transition={{ duration: 0.5 }}
           className="relative z-10 max-w-md px-10 text-center"
         >
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-highlight text-highlight-foreground">
             <LogIn className="h-8 w-8" />
           </div>
-          <h2 className="mt-6 text-2xl font-bold tracking-tight">Welcome back to your resource hub</h2>
+          <h2 className="mt-6 text-2xl font-medium tracking-tight">Welcome back to your resource hub</h2>
           <p className="mt-3 text-muted-foreground">
             Log in to explore curated notes, question papers, and everything your class shares — all in one place.
           </p>

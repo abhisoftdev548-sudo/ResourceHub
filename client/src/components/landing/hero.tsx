@@ -1,186 +1,120 @@
-import { useEffect, useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import gsap from "gsap";
-import { ArrowRight, Sparkles, BookOpenCheck, FileStack, PlayCircle } from "lucide-react";
+import { ArrowUpRight, Library, LockKeyhole } from "lucide-react";
+import { api } from "@/lib/api";
+import type { Category } from "@/lib/types";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useAuth } from "@/hooks/useAuth";
+
+interface CategoryResponse {
+  success: true;
+  data: { categories: Category[] };
+}
+
+const MAX_ROWS = 8;
 
 /**
- * Hero section with GSAP entrance animations:
- * staggered headline lines, fading stats and a floating visual composition.
- * All motion is skipped for prefers-reduced-motion users.
+ * The hero's visual is the library itself: a live table of contents with dotted
+ * leaders, one row per category. It is real data, so it never goes stale.
  */
-export function Hero() {
-  const root = useRef<HTMLDivElement>(null);
+function LibraryIndex() {
+  const { isAuthenticated } = useAuth();
+  const { data, isLoading } = useQuery({
+    queryKey: ["categories"],
+    queryFn: () => api<CategoryResponse>("/categories"),
+  });
+  const categories = data?.data.categories ?? [];
+  const shown = categories.slice(0, MAX_ROWS);
+  const hasSpecial = categories.some((c) => c.hasSpecialResources);
 
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      const mm = gsap.matchMedia();
-      mm.add("(prefers-reduced-motion: no-preference)", () => {
-        const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-        tl.from("[data-hero-badge]", { y: 20, opacity: 0, duration: 0.5 })
-          .from("[data-hero-line]", { y: 36, opacity: 0, duration: 0.7, stagger: 0.12 }, "-=0.2")
-          .from("[data-hero-sub]", { y: 24, opacity: 0, duration: 0.6 }, "-=0.35")
-          .from("[data-hero-cta]", { y: 18, opacity: 0, duration: 0.5, stagger: 0.08 }, "-=0.3")
-          .from("[data-hero-stat]", { y: 16, opacity: 0, duration: 0.5, stagger: 0.08 }, "-=0.25")
-          .from("[data-hero-visual]", { x: 48, opacity: 0, scale: 0.94, duration: 0.9 }, "-=0.7");
-
-        // Gentle continuous float for the visual cards (transform-only).
-        gsap.to("[data-float='1']", {
-          y: -12,
-          duration: 2.8,
-          repeat: -1,
-          yoyo: true,
-          ease: "sine.inOut",
-        });
-        gsap.to("[data-float='2']", {
-          y: 10,
-          duration: 3.4,
-          repeat: -1,
-          yoyo: true,
-          ease: "sine.inOut",
-          delay: 0.4,
-        });
-        gsap.to("[data-float='3']", {
-          y: -8,
-          duration: 3.1,
-          repeat: -1,
-          yoyo: true,
-          ease: "sine.inOut",
-          delay: 0.8,
-        });
-      });
-      return () => mm.revert();
-    }, root);
-    return () => ctx.revert();
-  }, []);
+  if (!isLoading && categories.length === 0) return null;
 
   return (
-    <section ref={root} className="relative overflow-hidden">
-      <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 pb-20 pt-16 sm:px-6 lg:grid-cols-2 lg:gap-8 lg:px-8 lg:pb-28 lg:pt-24">
-        {/* Copy */}
+    <div className="rounded-2xl border bg-card p-5 shadow-[0_28px_60px_-36px_hsl(var(--primary)/0.45)] sm:p-8">
+      <div className="flex items-baseline justify-between gap-4 border-b pb-4">
+        <h2 className="font-display text-xl font-medium sm:text-2xl">In the library</h2>
+        <Link
+          to="/resources"
+          className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+        >
+          All categories
+          <ArrowUpRight className="h-3.5 w-3.5" />
+        </Link>
+      </div>
+
+      <ul>
+        {isLoading
+          ? Array.from({ length: 6 }).map((_, i) => (
+              <li key={i} className="border-b py-3.5 last:border-b-0">
+                <Skeleton className="h-6 w-full" />
+              </li>
+            ))
+          : shown.map((category, index) => (
+              <li
+                key={category._id}
+                style={{ animationDelay: `${120 + index * 60}ms` }}
+                className="animate-card-in border-b last:border-b-0"
+              >
+                <Link
+                  to={`/resources?category=${category.slug}`}
+                  className="group flex items-baseline gap-3 py-3.5 transition-colors"
+                >
+                  <span className="font-display text-lg leading-snug transition-colors group-hover:text-primary sm:text-xl">
+                    {category.name}
+                  </span>
+                  <span aria-hidden className="mb-1.5 min-w-4 flex-1 self-end border-b border-dotted border-foreground/25" />
+                  <span className="font-display text-lg tabular-nums text-muted-foreground sm:text-xl">
+                    {category.resourceCount}
+                  </span>
+                </Link>
+              </li>
+            ))}
+      </ul>
+
+      {categories.length > MAX_ROWS ? (
+        <p className="pt-3 text-sm text-muted-foreground">and {categories.length - MAX_ROWS} more</p>
+      ) : null}
+
+      {!isAuthenticated && hasSpecial ? (
+        <p className="mt-4 flex items-center gap-2 rounded-lg bg-secondary px-3.5 py-2.5 text-sm text-muted-foreground">
+          <LockKeyhole className="h-4 w-4 shrink-0 text-margin" />
+          Some entries are for members only.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export function Hero() {
+  const { isAuthenticated } = useAuth();
+
+  return (
+    <section className="relative border-b">
+      <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-14 pt-10 sm:px-6 md:pb-20 md:pt-16 lg:grid-cols-[1.05fr,0.95fr] lg:gap-16 lg:px-8 lg:pb-24 lg:pt-20">
         <div>
-          <span
-            data-hero-badge
-            className="inline-flex items-center gap-2 rounded-full border bg-primary/5 px-4 py-1.5 text-xs font-medium text-primary"
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            Your class's complete academic toolkit
-          </span>
-
-          <h1 className="mt-6 text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
-            <span data-hero-line className="block">
-              Every resource
-            </span>
-            <span data-hero-line className="block">
-              your class needs,
-            </span>
-            <span data-hero-line className="block text-primary">
-              in one place.
-            </span>
+          <h1 className="text-balance text-[2.6rem] font-medium leading-[1.04] sm:text-6xl lg:text-[4.25rem]">
+            Every note, paper and syllabus your class needs.
           </h1>
-
-          <p data-hero-sub className="mt-6 max-w-xl text-balance text-lg text-muted-foreground">
-            Notes, question papers, syllabi, practicals and the links that matter — organized by category, searchable
-            in seconds, and always up to date. Stop hunting through chat groups. Start learning.
+          <p className="mt-5 max-w-lg text-balance text-base leading-relaxed text-muted-foreground sm:text-lg">
+            Lecture notes, previous year questions, syllabi and practical files, sorted by category and searchable in
+            seconds. No more scrolling through chat groups.
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Button data-hero-cta size="lg" asChild>
+          <div className="mt-8 flex flex-col items-start gap-3">
+            <Button size="lg" variant="highlight" asChild className="w-full sm:w-auto">
               <Link to="/resources">
-                Explore Resources
-                <ArrowRight className="h-4 w-4" />
+                <Library className="h-5 w-5" />
+                See resources
               </Link>
             </Button>
-            <Button data-hero-cta size="lg" variant="outline" asChild>
-              <Link to="/register">Get Started</Link>
-            </Button>
-          </div>
-
-          <dl className="mt-10 grid max-w-md grid-cols-3 gap-4">
-            {[
-              { label: "Resource categories", value: "8+" },
-              { label: "Always free", value: "100%" },
-              { label: "Built for", value: "Students" },
-            ].map((stat) => (
-              <div key={stat.label} data-hero-stat className="rounded-xl border bg-card px-4 py-3 shadow-sm">
-                <dt className="sr-only">{stat.label}</dt>
-                <dd className="text-xl font-semibold text-primary">{stat.value}</dd>
-                <dd className="mt-0.5 text-xs text-muted-foreground">{stat.label}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-
-        {/* Animated visual composition */}
-        <div data-hero-visual className="relative mx-auto w-full max-w-lg lg:max-w-none">
-          <div className="relative aspect-square w-full">
-            {/* Central hub */}
-            <div className="absolute inset-[18%] rounded-3xl border bg-card p-6 shadow-xl">
-              <div className="flex h-full flex-col justify-center gap-4">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
-                  <BookOpenCheck className="h-6 w-6" />
-                </div>
-                <div>
-                  <p className="font-semibold tracking-tight">Class Resource Hub</p>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Centralized. Organized. Beautiful.
-                  </p>
-                </div>
-                <div className="space-y-2">
-                  <div className="h-2.5 w-4/5 rounded-full bg-primary/15" />
-                  <div className="h-2.5 w-3/5 rounded-full bg-primary/10" />
-                  <div className="h-2.5 w-2/5 rounded-full bg-primary/10" />
-                </div>
-              </div>
-            </div>
-
-            {/* Floating cards */}
-            <div
-              data-float="1"
-              className="absolute left-0 top-[8%] w-44 rounded-2xl border bg-card p-4 shadow-lg sm:w-52"
-            >
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted text-foreground">
-                  <FileStack className="h-5 w-5" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold leading-tight">Lecture Notes</p>
-                  <p className="text-xs text-muted-foreground">Updated today</p>
-                </div>
-              </div>
-            </div>
-
-            <div
-              data-float="2"
-              className="absolute right-0 top-[34%] w-40 rounded-2xl border bg-card p-4 shadow-lg sm:w-48"
-            >
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted text-foreground">
-                  <PlayCircle className="h-5 w-5" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold leading-tight">Video Lectures</p>
-                  <p className="text-xs text-muted-foreground">12 new links</p>
-                </div>
-              </div>
-            </div>
-
-            <div
-              data-float="3"
-              className="absolute bottom-[6%] left-[10%] w-44 rounded-2xl border bg-card p-4 shadow-lg sm:w-52"
-            >
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted text-foreground">
-                  <Sparkles className="h-5 w-5" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold leading-tight">PYQ Archive</p>
-                  <p className="text-xs text-muted-foreground">2018 – 2026</p>
-                </div>
-              </div>
-            </div>
+            {!isAuthenticated ? (
+              <p className="text-sm text-muted-foreground">Free to browse. A free account unlocks special resources.</p>
+            ) : null}
           </div>
         </div>
+
+        <LibraryIndex />
       </div>
     </section>
   );

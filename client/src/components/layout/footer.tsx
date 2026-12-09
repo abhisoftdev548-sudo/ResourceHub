@@ -19,7 +19,7 @@ const footerLinks = {
 
 export function Footer() {
   return (
-    <footer className="border-t bg-muted/30">
+    <footer className="border-t bg-muted/50">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-4">
           <div className="space-y-4">
@@ -83,7 +83,7 @@ export function Footer() {
         <div className="flex flex-col items-center justify-between gap-4 text-sm text-muted-foreground sm:flex-row">
           <p>© {new Date().getFullYear()} Class Resource Hub. All rights reserved.</p>
           <p className="flex items-center gap-1.5">
-            Built with <Heart className="h-3.5 w-3.5 fill-destructive text-destructive" /> by the ResourcesHub
+            Built with <Heart className="h-3.5 w-3.5 fill-margin text-margin" /> by the ResourcesHub
             developer
           </p>
         </div>

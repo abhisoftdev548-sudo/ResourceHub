@@ -21,8 +21,8 @@ export function AboutPage() {
             transition={{ duration: 0.5 }}
             className="max-w-2xl"
           >
-            <span className="text-sm font-semibold uppercase tracking-wider text-primary">About the platform</span>
-            <h1 className="mt-3 text-balance text-4xl font-bold tracking-tight sm:text-5xl">
+            <span className="text-sm font-semibold text-primary">About the platform</span>
+            <h1 className="mt-3 text-balance text-4xl font-medium tracking-tight sm:text-5xl">
               A thoughtful home for your class's knowledge
             </h1>
             <p className="mt-5 text-balance text-lg text-muted-foreground">
@@ -32,7 +32,7 @@ export function AboutPage() {
             </p>
           </motion.div>
 
-          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {stats.map((stat, index) => (
               <motion.div
                 key={stat.label}

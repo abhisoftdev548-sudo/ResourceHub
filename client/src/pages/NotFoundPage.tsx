@@ -9,8 +9,8 @@ export function NotFoundPage() {
         <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-primary/10 text-primary">
           <Compass className="h-10 w-10" strokeWidth={1.5} />
         </div>
-        <p className="mt-6 text-sm font-semibold uppercase tracking-wider text-primary">404 — Page not found</p>
-        <h1 className="mt-3 text-balance text-4xl font-bold tracking-tight">You've wandered off the syllabus</h1>
+        <p className="mt-6 text-sm font-semibold text-primary">404 — Page not found</p>
+        <h1 className="mt-3 text-balance text-4xl font-medium tracking-tight">You've wandered off the syllabus</h1>
         <p className="mt-4 max-w-md text-balance text-muted-foreground">
           The page you're looking for doesn't exist or may have been moved. Let's get you back to your resources.
         </p>

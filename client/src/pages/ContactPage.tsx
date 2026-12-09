@@ -14,8 +14,8 @@ export function ContactPage() {
           transition={{ duration: 0.45 }}
           className="lg:col-span-2"
         >
-          <span className="text-sm font-semibold uppercase tracking-wider text-primary">Get in touch</span>
-          <h1 className="mt-3 text-balance text-3xl font-bold tracking-tight sm:text-4xl">
+          <span className="text-sm font-semibold text-primary">Get in touch</span>
+          <h1 className="mt-3 text-balance text-3xl font-medium tracking-tight sm:text-4xl">
             We'd love to hear from you
           </h1>
           <p className="mt-4 text-balance text-lg text-muted-foreground">
